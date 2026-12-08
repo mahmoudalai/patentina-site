@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="ar-EG" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>بيتحدّاك على Patentina | Sfida un amico</title>
+  <meta name="description" content="صاحبك حلّ ١٠ أسئلة من امتحان الرخصة الإيطالية. حلّ نفس الأسئلة وشوف مين يكسب.">
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#0a101b">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://patentina.it/sfida/">
+  <meta property="og:title" content="⚔️ بيتحدّاك على Patentina — Ti sfido!">
+  <meta property="og:description" content="١٠ أسئلة حقيقية من امتحان الرخصة الإيطالية. تقدر تغلبني؟">
+  <meta property="og:image" content="https://patentina.it/assets/og.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="apple-itunes-app" content="app-id=6827443573">
+  <link rel="icon" href="/favicon.ico" sizes="any">
+  <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <link rel="preload" href="/assets/ar.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/assets/landing.css">
+  <script src="/assets/landing.js" defer></script>
+  <style>
+    .sfida { padding-block: clamp(20px, 6vw, 56px) 40px; text-align: center; }
+    .sfida-card {
+      max-inline-size: 440px;
+      margin-inline: auto;
+      padding: 26px 22px 24px;
+      border: 1px solid #ffc49e55;
+      border-radius: 26px;
+      background: linear-gradient(150deg, #ffac7524, #ffffff08 60%);
+      box-shadow: 0 18px 60px #0000004d;
+    }
+    .sfida-icon {
+      display: grid; place-items: center;
+      inline-size: 64px; block-size: 64px; margin: 0 auto 10px;
+      border-radius: 20px; background: #ffac7533; font-size: 32px;
+    }
+    .sfida h1 { margin: 0; font-size: clamp(1.6rem, 6vw, 2.1rem); line-height: 1.3; }
+    .sfida h1 bdi { color: var(--accent); }
+    .sfida .it { margin: 2px 0 0; color: var(--muted); font-family: var(--latin); font-size: .95rem; }
+    .score {
+      display: flex; justify-content: center; align-items: baseline; gap: 14px;
+      margin: 18px 0 6px; font-family: var(--latin); font-variant-numeric: tabular-nums;
+    }
+    .score strong { font-size: 3.2rem; line-height: 1; font-weight: 800; }
+    .score strong small { font-size: 1.3rem; color: var(--muted); }
+    .score span { color: var(--muted); font-size: 1.1rem; font-weight: 650; }
+    .sfida-lead { margin: 6px 0 0; color: var(--ink); font-size: 1.02rem; }
+    .sfida .download-actions { margin-block-start: 22px; }
+    .steps {
+      max-inline-size: 440px; margin: 22px auto 0; padding: 0; list-style: none;
+      display: grid; gap: 10px; text-align: start;
+    }
+    .steps li {
+      display: flex; gap: 12px; align-items: flex-start;
+      padding: 12px 14px; border: 1px solid var(--line); border-radius: 16px; background: #ffffff08;
+      color: var(--muted); font-size: .94rem; line-height: 1.6;
+    }
+    .steps b {
+      flex: none; display: grid; place-items: center; inline-size: 26px; block-size: 26px;
+      border-radius: 50%; background: #ffac7533; color: var(--accent); font-family: var(--latin); font-size: .85rem;
+    }
+    .open-app { margin-block-start: 6px; }
+  </style>
+</head>
+<body>
+  <header class="wrap header">
+    <a class="brand" href="/download/" aria-label="Patentina">
+      <img src="/assets/logo.webp" width="36" height="36" alt="">
+      <span>Patentina</span>
+    </a>
+  </header>
+
+  <main id="main" class="wrap sfida">
+    <section class="sfida-card" aria-labelledby="sfida-title">
+      <div class="sfida-icon" aria-hidden="true">⚔️</div>
+      <h1 id="sfida-title" data-title>صاحبك بيتحدّاك!</h1>
+      <p class="it" lang="it" dir="ltr" data-title-it>Un amico ti sfida su Patentina</p>
+      <div class="score" dir="ltr" data-score hidden>
+        <strong><span data-points></span><small>/10</small></strong>
+        <span data-time></span>
+      </div>
+      <p class="sfida-lead" data-lead>حلّ نفس الـ ١٠ أسئلة من امتحان الرخصة الإيطالية، وشوف مين يكسب.</p>
+
+      <div class="download-actions" id="get">
+        <a class="store-button" data-store href="https://apps.apple.com/it/app/patentina/id6827443573" lang="it" dir="ltr">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M16.37 12.6c-.02-2.3 1.88-3.4 1.96-3.46-1.07-1.56-2.73-1.78-3.32-1.8-1.41-.14-2.76.83-3.48.83-.72 0-1.83-.81-3-.79-1.55.02-2.97.9-3.77 2.28-1.6 2.79-.41 6.92 1.16 9.18.76 1.11 1.68 2.35 2.88 2.31 1.15-.05 1.59-.75 2.98-.75 1.39 0 1.78.75 3 .72 1.24-.02 2.03-1.12 2.79-2.24.87-1.29 1.23-2.53 1.25-2.6-.03-.01-2.4-.92-2.45-3.68zM14.08 5.83c.64-.77 1.07-1.85.95-2.92-.92.04-2.03.61-2.69 1.38-.59.68-1.11 1.77-.97 2.82 1.02.08 2.07-.52 2.71-1.28z"/></svg>
+          <span><small>Scarica gratis su</small><strong>App Store</strong></span>
+        </a>
+        <p>التحميل مجاني على <bdi lang="en">iPhone</bdi><span aria-hidden="true"> · </span>أندرويد قريب</p>
+        <a class="text-button open-app" data-open-app href="patentina://sfida/" hidden>عندك التطبيق؟ افتح التحدي</a>
+        <button class="text-button" type="button" data-store-help hidden>الستور مش بيفتح؟</button>
+      </div>
+    </section>
+
+    <ol class="steps" aria-label="إزاي تقبل التحدي">
+      <li><b>1</b><span>نزّل <bdi lang="it">Patentina</bdi> مجانًا واعمل حسابك.</span></li>
+      <li><b>2</b><span>ارجع للرسالة ودوس على لينك التحدي تاني: هيفتح في التطبيق على طول.</span></li>
+      <li><b>3</b><span>حلّ نفس الـ ١٠ أسئلة بأسرع وقت، وابعت النتيجة لصاحبك.</span></li>
+    </ol>
+  </main>
+
+  <footer class="wrap footer">
+    <nav aria-label="الدعم والشروط">
+      <a href="/download/">عن Patentina</a>
+      <a href="https://help.patentina.it/privacy.html">الخصوصية</a>
+      <a href="https://help.patentina.it/terms.html">الشروط</a>
+    </nav>
+    <p lang="it" dir="ltr">© 2026 Patentina · Mahmoud Alai · P. IVA 18791391008 · Roma</p>
+  </footer>
+
+  <dialog class="store-dialog" aria-labelledby="store-dialog-title">
+    <form method="dialog">
+      <button class="dialog-close" type="submit" aria-label="اقفل التعليمات" autofocus>×</button>
+    </form>
+    <h2 id="store-dialog-title">افتح الصفحة في المتصفح</h2>
+    <p>لو الستور ما فتحش من جوّه التطبيق، افتح قائمة المشاركة أو <bdi>···</bdi> واختار <bdi lang="it">Apri nel browser</bdi> أو <bdi lang="en">Open in Safari</bdi>. بعدين اضغط على زرار التحميل تاني.</p>
+    <label for="download-url">لينك التحدي</label>
+    <input id="download-url" dir="ltr" type="url" value="https://patentina.it/sfida/" readonly>
+    <div class="dialog-actions">
+      <button class="button" type="button" data-copy>انسخ اللينك</button>
+      <a class="button button-secondary" href="https://apps.apple.com/it/app/patentina/id6827443573">افتح صفحة <bdi lang="en">App Store</bdi></a>
+    </div>
+    <p class="copy-status" role="status"></p>
+  </dialog>
+
+  <script>
+    // The challenge travels in the hash (#PT-…), so it never reaches a server.
+    // Same format as src/app/components/giochi/challenge/challenge-code.ts.
+    (() => {
+      const m = (location.hash + location.search).match(/PT-([A-Za-z0-9_-]{12,})/);
+      if (!m) return;
+      const code = "PT-" + m[1];
+      document.querySelector("#download-url").value = "https://patentina.it/sfida/#" + code;
+      const openApp = document.querySelector("[data-open-app]");
+      openApp.href = "patentina://sfida/#" + code;
+      if (/iPhone|iPad|iPod|Android/i.test(navigator.userAgent) ||
+        (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1)) openApp.hidden = false;
+
+      let c;
+      try {
+        const s = m[1].replace(/-/g, "+").replace(/_/g, "/");
+        const bin = atob(s + "===".slice((s.length + 3) % 4));
+        const bytes = Uint8Array.from(bin, (ch) => ch.charCodeAt(0));
+        if (bytes.length < 10 || bytes[0] !== 1) return;
+        const body = bytes.slice(0, -1);
+        let sum = 0;
+        body.forEach((b) => { sum = (sum * 31 + b) & 0xff; });
+        if (sum !== bytes[bytes.length - 1]) return;
+        const len = body[8];
+        if (9 + len !== body.length || body[5] > 10) return;
+        c = {
+          score: body[5],
+          seconds: (body[6] << 8) | body[7],
+          name: new TextDecoder().decode(body.slice(9)).trim(),
+        };
+      } catch { return; }
+
+      const name = c.name;
+      const title = document.querySelector("[data-title]");
+      if (name) {
+        title.textContent = "";
+        const who = document.createElement("bdi");
+        who.textContent = name;
+        title.append(who, " بيتحدّاك!");
+        document.querySelector("[data-title-it]").textContent = name + " ti sfida su Patentina";
+        document.title = name + " بيتحدّاك على Patentina";
+      }
+      document.querySelector("[data-points]").textContent = String(c.score);
+      const mins = Math.floor(c.seconds / 60), secs = c.seconds % 60;
+      document.querySelector("[data-time]").textContent = "⏱ " + (mins ? mins + ":" + String(secs).padStart(2, "0") : secs + "s");
+      document.querySelector("[data-score]").hidden = false;
+      document.querySelector("[data-lead]").textContent =
+        "حلّ نفس الـ ١٠ أسئلة من امتحان الرخصة الإيطالية. تقدر تجيب أكتر من " + c.score + "؟";
+    })();
+  </script>
+</body>
+</html>

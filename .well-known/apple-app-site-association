@@ -1,0 +1,12 @@
+{
+  "applinks": {
+    "details": [
+      {
+        "appIDs": ["42Z8YS24N6.com.patentina.app"],
+        "components": [
+          { "/": "/sfida/*", "comment": "Sfida un amico challenge links" }
+        ]
+      }
+    ]
+  }
+}
