@@ -15,19 +15,18 @@ for (const field of campaignFields) {
   const label = localTab.searchParams.get(field)?.toLowerCase();
   if (label && /^[a-z][a-z0-9_-]{0,39}$/.test(label) && !/\d{7}/.test(label)) attrs[field] = label;
 }
-const consentKey = 'patentina_library_statistics';
 const hasDownloadError = localTab.searchParams.get('download_error') === '1';
-const analyticsDialog = document.getElementById('analytics-dialog');
-let consent = false;
-let viewed = false;
-try { consent = localStorage.getItem(consentKey) === 'yes'; } catch {}
+// Anonymous aggregate counts only: no cookie, no storage, no per-person id. Each event carries a
+// one-off random id so the server can drop retries. Browsers that ask not to be tracked are skipped.
 const honorPrivacy = navigator.globalPrivacyControl === true || navigator.doNotTrack === '1';
+const counting = !honorPrivacy && Boolean(config.endpoint);
+let viewed = false;
 function updateDownloads() {
   for (const link of document.querySelectorAll('[data-attachment]')) {
     if (!config.endpoint || hasDownloadError) continue;
     const target = new URL(config.endpoint);
     target.searchParams.set('asset', link.dataset.attachment);
-    if (consent && !honorPrivacy) target.searchParams.set('stats', '1');
+    if (counting) target.searchParams.set('stats', '1');
     link.href = target.href;
   }
 }
@@ -40,7 +39,7 @@ if (attrs.source !== 'direct' || campaignFields.some(field => attrs[field])) {
   }
 }
 function track(event, title = book) {
-  if (!consent || honorPrivacy || !config.endpoint) return;
+  if (!counting) return;
   try {
     fetch(config.endpoint, {
       method: 'POST', keepalive: true, credentials: 'omit', referrerPolicy: 'no-referrer',
@@ -49,27 +48,12 @@ function track(event, title = book) {
   } catch {}
 }
 function view() {
-  if (viewed || !consent || honorPrivacy) return;
+  if (viewed) return;
   viewed = true;
   track(book ? 'book_view' : 'library_view');
 }
 view();
 window.addEventListener('library:reader-error', () => track('reader_error'));
-
-if (config.endpoint && !honorPrivacy && typeof analyticsDialog.showModal === 'function') {
-  const settings = document.querySelector('[data-analytics]');
-  settings.hidden = false;
-  settings.onclick = () => analyticsDialog.showModal();
-  for (const control of analyticsDialog.querySelectorAll('[data-consent]')) {
-    control.onclick = () => {
-      consent = control.dataset.consent === 'yes';
-      try { localStorage.setItem(consentKey, control.dataset.consent); } catch {}
-      updateDownloads();
-      view();
-      analyticsDialog.close();
-    };
-  }
-}
 
 document.addEventListener('click', event => {
   const link = event.target.closest('[data-event]');
