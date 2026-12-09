@@ -2,9 +2,18 @@
   "applinks": {
     "details": [
       {
-        "appIDs": ["42Z8YS24N6.com.patentina.app"],
+        "appIDs": [
+          "42Z8YS24N6.com.patentina.app"
+        ],
         "components": [
-          { "/": "/sfida/*", "comment": "Sfida un amico challenge links" }
+          {
+            "/": "/sfida/*",
+            "comment": "Sfida un amico challenge links"
+          },
+          {
+            "/": "/invito/*",
+            "comment": "Study buddy, group and referral invitations"
+          }
         ]
       }
     ]
