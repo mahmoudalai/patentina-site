@@ -1,5 +1,5 @@
 /*
- * Christmas / 1K-users offer banner for patentina.it (download + library).
+ * Christmas / 1K-users offer banner (Arabic + Italian, follows lang.js) for patentina.it (download + library).
  * Mirrors the app's LAUNCH_OFFER (src/app/lib/launch-offer.ts): Lifetime 24,99 € instead of
  * 49,99 €, Monthly 14,99 € instead of 19,99 €, until 19 Dec 2026 23:59 Italy time.
  * The App Store charges these prices until then. Play prices are unchanged and the app is not
@@ -11,7 +11,11 @@
   if (Date.now() >= ENDS_AT) return;
   if (/android/i.test(navigator.userAgent)) return;
 
-  const digits = new Intl.NumberFormat('ar-EG', { minimumIntegerDigits: 2, useGrouping: false });
+  const formats = {
+    ar: new Intl.NumberFormat('ar-EG', { minimumIntegerDigits: 2, useGrouping: false }),
+    it: new Intl.NumberFormat('it-IT', { minimumIntegerDigits: 2, useGrouping: false }),
+  };
+  const langNow = () => (window.patentinaLang === 'it' ? 'it' : 'ar');
   const css = `
 .xo{container-type:inline-size;--xo-orange:#ff8a4f;--xo-gold:#ffd27a;position:relative;overflow:hidden;margin:clamp(14px,3vw,22px) auto;max-inline-size:640px;border:1px solid #ff8a4f55;border-radius:20px;padding:clamp(14px,3.6vw,26px);background:radial-gradient(ellipse 70% 120% at 100% 0%,#ff8a4f2e,transparent 65%),radial-gradient(ellipse 60% 100% at 0% 100%,#c0392b26,transparent 70%),linear-gradient(160deg,#1a2338,#0f1626);color:#fcf7f1;text-align:start;box-shadow:0 18px 48px -24px #ff8a4f66}
 .xo::after{content:"";position:absolute;inset:0;background:linear-gradient(100deg,transparent 30%,#ffffff12 45%,transparent 60%);transform:translateX(120%);animation:xo-sweep 5s ease-in-out 1.2s infinite;pointer-events:none}
@@ -26,14 +30,19 @@
 .xo-proof{margin:4px 0 0;color:#b9c3d2;font-size:.85rem;line-height:1.6}
 .xo-side{display:grid;gap:8px;justify-items:stretch}
 .xo-label{margin:0;color:#b9c3d2;font-size:.82rem;text-align:center;line-height:1.4}
-.xo-clock{display:flex;gap:6px;justify-content:center;direction:rtl}
+.xo-clock{display:flex;gap:6px;justify-content:center}
 .xo-unit{display:grid;justify-items:center;min-width:54px;border:1px solid #ffffff1f;border-radius:12px;padding:3px 4px;background:#0a101bcc}
 .xo-unit b{font-size:1.25rem;line-height:1.3;font-variant-numeric:tabular-nums}
 .xo-unit small{color:#9eaac0;font-size:.7rem;line-height:1.3}
 .xo-cta{display:flex;min-height:48px;align-items:center;justify-content:center;border-radius:14px;padding:10px 18px;background:linear-gradient(180deg,#ffb181,#ff8a4f);color:#201218!important;font-weight:800;font-size:1.05rem;text-decoration:none;box-shadow:0 10px 24px -10px #ff8a4f;transition:transform .15s ease}
 .xo-cta:active{transform:scale(.97)}
 .xo-note{margin:8px 0 0;color:#9eaac0;font-size:.75rem;line-height:1.6}
-@media (prefers-reduced-motion:reduce){.xo::after{animation:none;display:none}}`;
+.xo-milestone{position:relative;display:block;text-wrap:balance;margin:0 0 12px;border-radius:14px;padding:10px 14px;background:linear-gradient(90deg,#ffd27a1f,#ff8a4f2e,#ffd27a1f);border:1px solid #ffd27a80;font-weight:900;font-size:clamp(1.02rem,3.8vw,1.25rem);line-height:1.4;text-align:center;animation:xo-glow 2.4s ease-in-out infinite}
+.xo-milestone b{background:linear-gradient(90deg,#ffe7a3,#ffb36b,#ffe7a3);background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:xo-shine 3s linear infinite;white-space:nowrap}
+.xo-milestone span{color:#fff3d6;text-shadow:0 0 12px #ffd27a99}
+@keyframes xo-glow{0%,100%{box-shadow:0 0 0 0 #ffd27a00,0 0 18px -4px #ffd27a66}50%{box-shadow:0 0 0 3px #ffd27a26,0 0 32px 2px #ffb36b88}}
+@keyframes xo-shine{to{background-position:-200% 0}}
+@media (prefers-reduced-motion:reduce){.xo::after{animation:none;display:none}.xo-milestone,.xo-milestone b{animation:none}}`;
 
   const style = document.createElement('style');
   style.textContent = css;
@@ -42,28 +51,56 @@
   const banner = document.createElement('section');
   banner.className = 'xo';
   banner.setAttribute('aria-labelledby', 'xo-title');
-  banner.innerHTML = `
-  <span class="xo-tag">🎄 عرض الكريسماس · خصم ٥٠٪</span>
+  const text = {
+    ar: {
+      milestone: '🎉 <span>وصلنا</span> <b>١٬٠٠٠ مستخدم</b> <span>في أسبوعين بس!</span>',
+      tag: '🎄 وعشان كده: عرض الكريسماس · خصم ٥٠٪',
+      title: 'بريميوم مدى الحياة',
+      monthly: 'أو شهري <bdi dir="ltr">14,99 €</bdi> بدل <s><bdi dir="ltr">19,99 €</bdi></s> · كل الدروس والامتحانات مفتوحة',
+      proof: 'الأوتوسكولا بحوالي <bdi dir="ltr">300 €</bdi>',
+      label: 'العرض بيخلص بعد',
+      units: ['يوم', 'ساعة', 'دقيقة', 'ثانية'],
+      cta: 'اشترك بسعر العرض',
+      note: 'على <bdi lang="en">iPhone</bdi> لحد ١٩ ديسمبر ١١:٥٩ بالليل (توقيت إيطاليا). السعر النهائي بيظهر في الـ <bdi lang="en">App Store</bdi> قبل الشراء.',
+    },
+    it: {
+      milestone: '🎉 <span>Abbiamo raggiunto</span> <b>1.000 utenti</b> <span>in sole due settimane!</span>',
+      tag: '🎄 Per festeggiare: offerta di Natale · −50%',
+      title: 'Premium a vita',
+      monthly: 'oppure mensile <bdi dir="ltr">14,99 €</bdi> invece di <s><bdi dir="ltr">19,99 €</bdi></s> · tutte le lezioni e gli esami sbloccati',
+      proof: 'Un’autoscuola costa circa <bdi dir="ltr">300 €</bdi>',
+      label: 'L’offerta finisce tra',
+      units: ['giorni', 'ore', 'min', 'sec'],
+      cta: 'Abbonati al prezzo dell’offerta',
+      note: 'Su <bdi lang="en">iPhone</bdi> fino al 19 dicembre alle 23:59 (ora italiana). Il prezzo finale appare nell’<bdi lang="en">App Store</bdi> prima dell’acquisto.',
+    },
+  };
+  let units = {};
+  const render = lang => {
+    const t = text[lang];
+    banner.lang = lang === 'it' ? 'it' : 'ar-EG';
+    banner.innerHTML = `
+  <p class="xo-milestone">${t.milestone}</p>
+  <span class="xo-tag">${t.tag}</span>
   <div class="xo-grid">
     <div>
-      <h2 id="xo-title">بريميوم مدى الحياة <span class="xo-price"><bdi dir="ltr">24,99 €</bdi></span> <s><bdi dir="ltr">49,99 €</bdi></s></h2>
-      <p class="xo-sub">أو شهري <bdi dir="ltr">14,99 €</bdi> بدل <s><bdi dir="ltr">19,99 €</bdi></s> · كل الدروس والامتحانات مفتوحة</p>
-      <p class="xo-proof">بمناسبة أول <bdi dir="ltr">١٬٠٠٠</bdi> مستخدم · الأوتوسكولا بحوالي <bdi dir="ltr">300 €</bdi></p>
+      <h2 id="xo-title">${t.title} <span class="xo-price"><bdi dir="ltr">24,99 €</bdi></span> <s><bdi dir="ltr">49,99 €</bdi></s></h2>
+      <p class="xo-sub">${t.monthly}</p>
+      <p class="xo-proof">${t.proof}</p>
     </div>
     <div class="xo-side">
-      <p class="xo-label">العرض بيخلص بعد</p>
-      <div class="xo-clock" role="timer" aria-live="off">
-        <span class="xo-unit"><b data-u="d">٠٠</b><small>يوم</small></span>
-        <span class="xo-unit"><b data-u="h">٠٠</b><small>ساعة</small></span>
-        <span class="xo-unit"><b data-u="m">٠٠</b><small>دقيقة</small></span>
-        <span class="xo-unit"><b data-u="s">٠٠</b><small>ثانية</small></span>
+      <p class="xo-label">${t.label}</p>
+      <div class="xo-clock" role="timer" aria-live="off" dir="${lang === 'it' ? 'ltr' : 'rtl'}">
+        ${['d', 'h', 'm', 's'].map((u, i) => `<span class="xo-unit"><b data-u="${u}"></b><small>${t.units[i]}</small></span>`).join('')}
       </div>
-      <a class="xo-cta" href="${APP_STORE}" data-event="app_cta">اشترك بسعر العرض</a>
+      <a class="xo-cta" href="${APP_STORE}" data-event="app_cta">${t.cta}</a>
     </div>
   </div>
-  <p class="xo-note">على <bdi lang="en">iPhone</bdi> لحد ١٩ ديسمبر ١١:٥٩ بالليل (توقيت إيطاليا). السعر النهائي بيظهر في الـ <bdi lang="en">App Store</bdi> قبل الشراء.</p>`;
+  <p class="xo-note">${t.note}</p>`;
+    units = Object.fromEntries([...banner.querySelectorAll('[data-u]')].map(el => [el.dataset.u, el]));
+    tick();
+  };
 
-  const units = Object.fromEntries([...banner.querySelectorAll('[data-u]')].map(el => [el.dataset.u, el]));
   let timer = 0;
   const tick = () => {
     const left = ENDS_AT - Date.now();
@@ -71,8 +108,8 @@
     const s = Math.floor(left / 1000);
     const parts = { d: Math.floor(s / 86400), h: Math.floor(s / 3600) % 24, m: Math.floor(s / 60) % 60, s: s % 60 };
     for (const key in parts) {
-      const text = digits.format(parts[key]);
-      if (units[key].textContent !== text) units[key].textContent = text;
+      const value = formats[langNow()].format(parts[key]);
+      if (units[key] && units[key].textContent !== value) units[key].textContent = value;
     }
   };
 
@@ -86,7 +123,8 @@
     if (bookHeader) bookHeader.after(banner);
     else if (title) title.after(banner);
     else main.prepend(banner);
-    tick();
+    render(langNow());
+    window.addEventListener('patentina:lang', event => render(event.detail === 'it' ? 'it' : 'ar'));
     timer = setInterval(tick, 1000);
   };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mount);
