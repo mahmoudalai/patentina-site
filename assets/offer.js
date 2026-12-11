@@ -79,11 +79,11 @@
   const mount = () => {
     const main = document.querySelector('main');
     if (!main) return;
-    // Book pages: the book comes first, the offer sits above the app promo.
-    // Other pages (download, library index): right under the main title.
-    const appPromo = document.body.dataset.book && main.querySelector('section.app');
+    // Under the page title. Book pages: under the title block (cover, title, download button),
+    // because the title itself sits in a narrow column next to the cover.
+    const bookHeader = document.body.dataset.book && main.querySelector('section.detail');
     const title = main.querySelector('h1');
-    if (appPromo) appPromo.before(banner);
+    if (bookHeader) bookHeader.after(banner);
     else if (title) title.after(banner);
     else main.prepend(banner);
     tick();
