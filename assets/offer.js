@@ -1,12 +1,12 @@
 /*
  * Christmas / 1K-users offer banner (Arabic + Italian, follows lang.js) for patentina.it (download + library).
  * Mirrors the app's LAUNCH_OFFER (src/app/lib/launch-offer.ts): Lifetime 24,99 € instead of
- * 49,99 €, Monthly 14,99 € instead of 19,99 €, until 19 Dec 2026 23:59 Italy time.
+ * 49,99 €, Monthly 14,99 € instead of 19,99 €, until 31 Dec 2026 23:59 Italy time (extended 17 Dec).
  * The App Store charges these prices until then. Play prices are unchanged and the app is not
  * public on Play, so the banner never shows on Android. It removes itself when the offer ends.
  */
 (() => {
-  const ENDS_AT = Date.parse('2026-12-19T22:59:00Z');
+  const ENDS_AT = Date.parse('2026-12-31T22:59:00Z');
   const APP_STORE = 'https://apps.apple.com/it/app/patentina/id6827443573';
   if (Date.now() >= ENDS_AT) return;
   if (/android/i.test(navigator.userAgent)) return;
@@ -61,7 +61,7 @@
       label: 'العرض بيخلص بعد',
       units: ['يوم', 'ساعة', 'دقيقة', 'ثانية'],
       cta: 'اشترك بسعر العرض',
-      note: 'على <bdi lang="en">iPhone</bdi> لحد ١٩ ديسمبر ١١:٥٩ بالليل (توقيت إيطاليا). السعر النهائي بيظهر في الـ <bdi lang="en">App Store</bdi> قبل الشراء.',
+      note: 'على <bdi lang="en">iPhone</bdi> لحد ٣١ ديسمبر ١١:٥٩ بالليل (توقيت إيطاليا). السعر النهائي بيظهر في الـ <bdi lang="en">App Store</bdi> قبل الشراء.',
     },
     it: {
       milestone: '🎉 <span>Abbiamo raggiunto</span> <b>1.000 utenti</b> <span>in sole due settimane!</span>',
@@ -72,7 +72,7 @@
       label: 'L’offerta finisce tra',
       units: ['giorni', 'ore', 'min', 'sec'],
       cta: 'Abbonati al prezzo dell’offerta',
-      note: 'Su <bdi lang="en">iPhone</bdi> fino al 19 dicembre alle 23:59 (ora italiana). Il prezzo finale appare nell’<bdi lang="en">App Store</bdi> prima dell’acquisto.',
+      note: 'Su <bdi lang="en">iPhone</bdi> fino al 31 dicembre alle 23:59 (ora italiana). Il prezzo finale appare nell’<bdi lang="en">App Store</bdi> prima dell’acquisto.',
     },
   };
   let units = {};
