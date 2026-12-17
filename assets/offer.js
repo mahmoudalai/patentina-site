@@ -15,6 +15,7 @@
     ar: new Intl.NumberFormat('ar-EG', { minimumIntegerDigits: 2, useGrouping: false }),
     it: new Intl.NumberFormat('it-IT', { minimumIntegerDigits: 2, useGrouping: false }),
   };
+  const isLibrary = location.pathname.startsWith('/library');
   const langNow = () => (window.patentinaLang === 'it' ? 'it' : 'ar');
   const css = `
 .xo{container-type:inline-size;--xo-orange:#ff8a4f;--xo-gold:#ffd27a;position:relative;overflow:hidden;margin:clamp(14px,3vw,22px) auto;max-inline-size:640px;border:1px solid #ff8a4f55;border-radius:20px;padding:clamp(14px,3.6vw,26px);background:radial-gradient(ellipse 70% 120% at 100% 0%,#ff8a4f2e,transparent 65%),radial-gradient(ellipse 60% 100% at 0% 100%,#c0392b26,transparent 70%),linear-gradient(160deg,#1a2338,#0f1626);color:#fcf7f1;text-align:start;box-shadow:0 18px 48px -24px #ff8a4f66}
@@ -37,6 +38,8 @@
 .xo-cta{display:flex;min-height:48px;align-items:center;justify-content:center;border-radius:14px;padding:10px 18px;background:linear-gradient(180deg,#ffb181,#ff8a4f);color:#201218!important;font-weight:800;font-size:1.05rem;text-decoration:none;box-shadow:0 10px 24px -10px #ff8a4f;transition:transform .15s ease}
 .xo-cta:active{transform:scale(.97)}
 .xo-note{margin:8px 0 0;color:#9eaac0;font-size:.75rem;line-height:1.6}
+.xo-free{margin:0 0 12px;border-radius:12px;padding:8px 12px;background:#2ecc7114;border:1px solid #2ecc7155;color:#d9f7e6;font-size:.88rem;line-height:1.55;text-align:center}
+.xo-free b{color:#5fe39a}
 .xo-milestone{position:relative;display:block;text-wrap:balance;margin:0 0 12px;border-radius:14px;padding:10px 14px;background:linear-gradient(90deg,#ffd27a1f,#ff8a4f2e,#ffd27a1f);border:1px solid #ffd27a80;font-weight:900;font-size:clamp(1.02rem,3.8vw,1.25rem);line-height:1.4;text-align:center;animation:xo-glow 2.4s ease-in-out infinite}
 .xo-milestone b{background:linear-gradient(90deg,#ffe7a3,#ffb36b,#ffe7a3);background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:xo-shine 3s linear infinite;white-space:nowrap}
 .xo-milestone span{color:#fff3d6;text-shadow:0 0 12px #ffd27a99}
@@ -53,6 +56,7 @@
   banner.setAttribute('aria-labelledby', 'xo-title');
   const text = {
     ar: {
+      free: '📚 الكتب كلها <b>ببلاش ١٠٠٪</b> ومن غير تسجيل · العرض ده على تطبيق <bdi lang="it">Patentina</bdi> بس',
       milestone: '🎉 <span>وصلنا</span> <b>١٬٠٠٠ مستخدم</b> <span>في أسبوعين بس!</span>',
       tag: '🎄 وعشان كده: عرض الكريسماس · خصم ٥٠٪',
       title: 'بريميوم مدى الحياة',
@@ -64,6 +68,7 @@
       note: 'على <bdi lang="en">iPhone</bdi> لحد ٣١ ديسمبر ١١:٥٩ بالليل (توقيت إيطاليا). السعر النهائي بيظهر في الـ <bdi lang="en">App Store</bdi> قبل الشراء.',
     },
     it: {
+      free: '📚 I libri sono <b>gratis al 100%</b>, senza registrazione · questa offerta riguarda solo l’app <bdi lang="it">Patentina</bdi>',
       milestone: '🎉 <span>Abbiamo raggiunto</span> <b>1.000 utenti</b> <span>in sole due settimane!</span>',
       tag: '🎄 Per festeggiare: offerta di Natale · −50%',
       title: 'Premium a vita',
@@ -80,6 +85,7 @@
     const t = text[lang];
     banner.lang = lang === 'it' ? 'it' : 'ar-EG';
     banner.innerHTML = `
+  ${isLibrary ? `<p class="xo-free">${t.free}</p>` : ''}
   <p class="xo-milestone">${t.milestone}</p>
   <span class="xo-tag">${t.tag}</span>
   <div class="xo-grid">
@@ -116,11 +122,13 @@
   const mount = () => {
     const main = document.querySelector('main');
     if (!main) return;
-    // Under the page title. Book pages: under the title block (cover, title, download button),
-    // because the title itself sits in a narrow column next to the cover.
-    const bookHeader = document.body.dataset.book && main.querySelector('section.detail');
+    // Download page: right under the title. Library pages are about FREE books, so the paid
+    // offer never sits near them: both go after the books (index: book list + help;
+    // book page: reader + help), just above the app promo, and the card says first that the books are free.
     const title = main.querySelector('h1');
-    if (bookHeader) bookHeader.after(banner);
+    const afterBooks = isLibrary ? (main.querySelector('section.app') || main.querySelector('#books')) : null;
+    if (afterBooks?.matches('section.app')) afterBooks.before(banner);
+    else if (afterBooks) afterBooks.after(banner);
     else if (title) title.after(banner);
     else main.prepend(banner);
     render(langNow());
