@@ -2,15 +2,16 @@
  * Christmas / 1K-users offer banner (Arabic + Italian, follows lang.js) for patentina.it (download + library).
  * Mirrors the app's LAUNCH_OFFER (src/app/lib/launch-offer.ts): Lifetime 24,99 € instead of
  * 49,99 €, Monthly 14,99 € instead of 19,99 €, until 31 Dec 2026 23:59 Italy time (extended 17 Dec).
- * The App Store charges these prices until then. Play prices are unchanged and the app is not
- * public on Play, so the banner never shows on Android. It removes itself when the offer ends.
+ * The App Store charges these prices until then. Since 21 Dec Google Play charges 24,99 € for
+ * Lifetime too, but Monthly stays 19,99 € there, so Android sees a Lifetime-only version that
+ * links to Google Play. It removes itself when the offer ends.
  */
 (() => {
   const ENDS_AT = Date.parse('2026-12-31T22:59:00Z');
   const APP_STORE = 'https://apps.apple.com/it/app/patentina/id6827443573';
   if (Date.now() >= ENDS_AT) return;
-  // Christmas prices are App Store only (Play keeps standard prices), so Android visitors do not see the offer.
-  if (/android/i.test(navigator.userAgent)) return;
+  const PLAY = 'https://play.google.com/store/apps/details?id=com.patentina.app';
+  const android = /android/i.test(navigator.userAgent);
 
   const formats = {
     ar: new Intl.NumberFormat('ar-EG', { minimumIntegerDigits: 2, useGrouping: false }),
@@ -67,6 +68,8 @@
       units: ['يوم', 'ساعة', 'دقيقة', 'ثانية'],
       cta: 'اشترك بسعر العرض',
       note: 'على <bdi lang="en">iPhone</bdi> لحد ٣١ ديسمبر ١١:٥٩ بالليل (توقيت إيطاليا). السعر النهائي بيظهر في الـ <bdi lang="en">App Store</bdi> قبل الشراء.',
+      androidSub: 'دفعة واحدة ومن غير اشتراك · كل الدروس والامتحانات مفتوحة على طول',
+      androidNote: 'على <bdi lang="en">Android</bdi> لحد ٣١ ديسمبر ١١:٥٩ بالليل (توقيت إيطاليا). السعر النهائي بيظهر في <bdi lang="en">Google Play</bdi> قبل الشراء.',
     },
     it: {
       free: '📚 I libri sono <b>gratis al 100%</b>, senza registrazione · questa offerta riguarda solo l’app <bdi lang="it">Patentina</bdi>',
@@ -79,6 +82,8 @@
       units: ['giorni', 'ore', 'min', 'sec'],
       cta: 'Abbonati al prezzo dell’offerta',
       note: 'Su <bdi lang="en">iPhone</bdi> fino al 31 dicembre alle 23:59 (ora italiana). Il prezzo finale appare nell’<bdi lang="en">App Store</bdi> prima dell’acquisto.',
+      androidSub: 'Un solo pagamento, senza abbonamento · tutte le lezioni e gli esami sbloccati per sempre',
+      androidNote: 'Su <bdi lang="en">Android</bdi> fino al 31 dicembre alle 23:59 (ora italiana). Il prezzo finale appare su <bdi lang="en">Google Play</bdi> prima dell’acquisto.',
     },
   };
   let units = {};
@@ -92,7 +97,7 @@
   <div class="xo-grid">
     <div>
       <h2 id="xo-title">${t.title} <span class="xo-price"><bdi dir="ltr">24,99 €</bdi></span> <s><bdi dir="ltr">49,99 €</bdi></s></h2>
-      <p class="xo-sub">${t.monthly}</p>
+      <p class="xo-sub">${android ? t.androidSub : t.monthly}</p>
       <p class="xo-proof">${t.proof}</p>
     </div>
     <div class="xo-side">
@@ -100,10 +105,10 @@
       <div class="xo-clock" role="timer" aria-live="off" dir="${lang === 'it' ? 'ltr' : 'rtl'}">
         ${['d', 'h', 'm', 's'].map((u, i) => `<span class="xo-unit"><b data-u="${u}"></b><small>${t.units[i]}</small></span>`).join('')}
       </div>
-      <a class="xo-cta" href="${APP_STORE}" data-event="app_cta">${t.cta}</a>
+      <a class="xo-cta" href="${android ? PLAY : APP_STORE}" data-event="app_cta">${t.cta}</a>
     </div>
   </div>
-  <p class="xo-note">${t.note}</p>`;
+  <p class="xo-note">${android ? t.androidNote : t.note}</p>`;
     units = Object.fromEntries([...banner.querySelectorAll('[data-u]')].map(el => [el.dataset.u, el]));
     tick();
   };
