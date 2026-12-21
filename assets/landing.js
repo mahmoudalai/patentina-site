@@ -1,3 +1,16 @@
+// Android: Google Play becomes the main button and comes first; App Store stays as the second option.
+(() => {
+  if (!/Android/i.test(navigator.userAgent)) return;
+  document.querySelectorAll(".store-row").forEach((row) => {
+    const play = row.querySelector("[data-play]");
+    const apple = row.querySelector("[data-store]");
+    if (!play || !apple) return;
+    play.classList.remove("store-alt");
+    apple.classList.add("store-alt");
+    row.prepend(play);
+  });
+})();
+
 (() => {
   const userAgent = navigator.userAgent;
   const isAppleMobile = /iPhone|iPad|iPod/i.test(userAgent) ||

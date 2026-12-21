@@ -210,6 +210,20 @@ h1, h2, h3 { line-height: 1.4; text-wrap: balance; }
 }
 
 .store-button:active { translate: 0 1px; }
+.store-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+}
+.store-row .store-button { padding-inline: 22px; min-inline-size: 196px; }
+.store-button.store-alt {
+  border-color: #ffffff2e;
+  background: #ffffff0f;
+  color: var(--ink);
+  box-shadow: inset 0 1px #ffffff14;
+}
+.store-button.store-alt:hover { background: #ffffff1c; box-shadow: inset 0 1px #ffffff1f; }
 .store-button svg { inline-size: 31px; block-size: 31px; flex: none; }
 .store-button small, .store-button strong { display: block; line-height: 1.14; }
 .store-button small { font-size: .6875rem; font-weight: 650; }

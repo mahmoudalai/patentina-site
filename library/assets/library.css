@@ -140,3 +140,5 @@ body{background:radial-gradient(ellipse 34rem 26rem at right top,#ff6a1e25,trans
 .checks li::before{content:"";flex:none;width:1.15rem;height:1.15rem;border-radius:50%;background:#ff8a3d22 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ff9e64' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 12 4 4 8-8'/%3E%3C/svg%3E") center/70% no-repeat}
 .app img{box-shadow:0 20px 40px #0006}
 .foot-note{flex-basis:100%;font-size:.78rem;color:#8d97a6}
+
+.app .stores-note{font-size:.8125rem;margin-block:.45rem 0}

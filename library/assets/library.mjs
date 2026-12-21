@@ -1,10 +1,13 @@
 const config = JSON.parse(document.getElementById('library-config').textContent);
 const localTab = new URL(location.href);
-// The download page handles App Store handoff inside social apps and Android availability.
-if (/Android|TikTok|Bytedance|musical_ly|Instagram|FBAN|FBAV|FB_IAB|Messenger/i.test(navigator.userAgent)) {
-  for (const link of document.querySelectorAll('[data-store-fallback]')) {
-    link.href = link.dataset.storeFallback;
-  }
+// Android goes straight to Google Play. Social in-app browsers and desktops use the download page,
+// which shows both stores and handles the App Store handoff inside social apps.
+const isAndroid = /Android/i.test(navigator.userAgent);
+const isIOS = /iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const isSocial = /TikTok|Bytedance|musical_ly|Instagram|FBAN|FBAV|FB_IAB|Messenger/i.test(navigator.userAgent);
+for (const link of document.querySelectorAll('[data-store-fallback]')) {
+  if (isAndroid && link.dataset.play) link.href = link.dataset.play;
+  else if (!isIOS || isSocial) link.href = link.dataset.storeFallback;
 }
 const book = document.body.dataset.book || '';
 const choices = ['tiktok','instagram','facebook','whatsapp','messenger','youtube','direct'];
