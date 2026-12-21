@@ -9,6 +9,7 @@
   const ENDS_AT = Date.parse('2026-12-31T22:59:00Z');
   const APP_STORE = 'https://apps.apple.com/it/app/patentina/id6827443573';
   if (Date.now() >= ENDS_AT) return;
+  // Christmas prices are App Store only (Play keeps standard prices), so Android visitors do not see the offer.
   if (/android/i.test(navigator.userAgent)) return;
 
   const formats = {
