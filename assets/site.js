@@ -225,12 +225,25 @@
 
   /* ---- figures that follow the scroll ---- */
   const clamp = (n, a = 0, b = 1) => Math.min(Math.max(n, a), b);
+  // Smoothed progress of a pinned scene: -1..0 while it slides in, 0..1 while it is pinned, null when far away.
+  const pinned = el => {
+    let now = null;
+    return () => {
+      const box = el.getBoundingClientRect(), vh = innerHeight;
+      if (now !== null && (box.top > vh * 1.5 || box.bottom < -vh * .5)) { now = null; return null; }
+      const goal = box.top > 0 ? -clamp(box.top / vh) : clamp(-box.top / (box.height - vh));
+      now = now === null || Math.abs(goal - now) > .5 ? goal : now + (goal - now) * .2;
+      if (Math.abs(goal - now) < .0004) now = goal;
+      return { now, more: now !== goal };
+    };
+  };
   const scrubs = calm ? [] : $$('.scrub');
   const drive = calm ? null : $('.drive');
   let moveDrive = () => false;
   if (drive) {
     drive.classList.add('live');
-    const [city, trees, dash, world, car, bike, walkers] = ['.city', '.trees', '.asphalt i', '.world', '.ride.car', '.ride.bike', '.walkers'].map(s => $(s, drive));
+    const [city, trees, lamps, front, dash, car, bike, walkers] = ['.city', '.trees', '.lamps', '.front', '.asphalt i', '.ride.car', '.ride.bike', '.walkers'].map(s => $(s, drive));
+    const worlds = $$('.world', drive), far = $$('.far svg', drive);
     const [word, ask, test, won] = ['.word', '.ask', '.test', '.won'].map(s => $(s, drive));
     const says = $$('.says li', drive), dots = $$('.test b', drive), legs = $$('.leg', drive);
     const time = $('.time', drive), done = $('.done', drive);
@@ -242,30 +255,36 @@
       const [p0, x0] = ROUTE[i - 1], [p1, x1] = ROUTE[i], t = clamp((p - p0) / (p1 - p0));
       return x0 + (x1 - x0) * t * t * (3 - 2 * t);
     };
-    const hump = x => 19 * Math.exp(-(((x - 640) / 30) ** 2));
+    const hump = x => 14 * Math.exp(-(((x - 640) / 30) ** 2));
     const hop = (x, rear, front) => { const a = hump(x + rear), b = hump(x + front); return [-(a + b) / 2, Math.atan((a - b) / (front - rear)) * 57.3]; };
-    let now = null, unit = 1, scene = -1, count = -1;
-    const measure = () => { unit = world.previousElementSibling.offsetHeight / 96; };
+    const follow = pinned(drive);
+    let unit = 1, scene = -1, count = -1;
+    const measure = () => { unit = lamps.offsetHeight / 210; };
     addEventListener('resize', measure);
     measure();
     moveDrive = () => {
-      const box = drive.getBoundingClientRect(), vh = innerHeight;
-      if (now !== null && (box.top > vh * 1.5 || box.bottom < -vh * .5)) { now = null; return false; }
-      // -1..0 while the scene slides in, 0..1 while it is pinned
-      const goal = box.top > 0 ? -clamp(box.top / vh) : clamp(-box.top / (box.height - vh));
-      now = now === null || Math.abs(goal - now) > .5 ? goal : now + (goal - now) * .2;
-      if (Math.abs(goal - now) < .0004) now = goal;
+      const state = follow();
+      if (!state) return false;
+      const { now } = state;
       const p = Math.max(now, 0), x = place(p), enter = Math.min(now, 0) * 330, k = unit;
       city.style.transform = `translate3d(${-(x * .16 % 1200) * k}px,0,0)`;
       trees.style.transform = `translate3d(${-(x * .5 % 1200) * k}px,0,0)`;
       dash.style.transform = `translate3d(${-(x % 120) * k}px,0,0)`;
-      world.style.transform = `translate3d(${-x * k}px,0,0)`;
+      lamps.style.transform = `translate3d(${-(x % 420) * k}px,0,0)`;
+      front.style.transform = `translate3d(${-(x * 1.6 % 1100) * k}px,0,0)`;
+      for (const w of worlds) w.style.transform = `translate3d(${-x * k}px,0,0)`;
+      for (const v of far) { // oncoming traffic, in the far lane
+        const at = (v.dataset.at - x) * 2.2, on = Math.abs(at) * k < innerWidth / 2 + 300 * k;
+        v.style.visibility = on ? 'visible' : 'hidden';
+        if (on) v.style.transform = `translateX(${(at - 145) * k}px) scaleX(-1)`;
+      }
+      drive.style.setProperty('--d', clamp((p - .3) / .6).toFixed(3));
       const [cy, cr] = hop(x, -52, 55), [by, br] = hop(x, -172, -119);
       car.style.transform = `translate(${enter * k}px,${cy * k}px) rotate(${cr}deg)`;
       bike.style.transform = `translate(${enter * 1.25 * k}px,${by * k}px) rotate(${br}deg)`;
       drive.style.setProperty('--rot', `${((x + enter) * 3.37).toFixed(1)}deg`);
       const w = clamp((p - .35) / .15);
-      walkers.style.transform = `translate(${w * -14 * k}px,${(w * 92 - 4) * k}px) scale(${-(.8 + w * .34)},${.8 + w * .34})`;
+      walkers.style.transform = `translate(${w * -14 * k}px,${(w * 106 - 2) * k}px) scale(${-(.7 + w * .34)},${.7 + w * .34})`;
       walkers.style.opacity = clamp((1 - w) * 9);
       legs.forEach((leg, i) => { leg.style.transform = `rotate(${Math.sin(w * 26) * (i % 3 ? -23 : 23)}deg)`; });
       word.classList.toggle('on', p > .07 && p < .25);
@@ -285,8 +304,67 @@
       }
       const s = p < .29 ? 0 : p < .56 ? 1 : p < .85 ? 2 : 3;
       if (s !== scene) { scene = s; says.forEach((el, i) => { el.className = i === s ? 'on' : i < s ? 'past' : ''; }); }
-      return now !== goal;
+      return state.more;
     };
+  }
+  const inside = $('.inside');
+  let moveInside = () => false;
+  if (inside) onLang.push(() => { for (const img of $$('img[data-shot]', inside)) img.src = `/assets/app/${img.dataset.shot.replace('*', lang === 'it' ? 'it' : 'both')}.webp`; });
+  // Load the scene's pictures two screens early, so the phone is never empty when it arrives.
+  if (inside && 'IntersectionObserver' in window) new IntersectionObserver((seen, watch) => {
+    if (!seen.some(e => e.isIntersecting)) return;
+    for (const img of $$('img', inside)) img.loading = 'eager';
+    watch.disconnect();
+  }, { rootMargin: '200% 0px' }).observe(inside);
+  if (inside) {
+    const items = $$('.counts li', inside), nums = items.map(li => $('[data-to]', li));
+    const write = (el, n) => { el.firstElementChild.textContent = ('plus' in el.dataset ? '+' : '') + number(n); };
+    let shown = [];
+    onLang.push(() => { shown = []; for (const el of nums) if (el) write(el, +el.dataset.to); });
+    if (!calm) {
+      inside.classList.add('live');
+      const follow = pinned(inside), main = $('.main', inside), shots = $$('img', main), space = $('.space', inside);
+      const groups = $$('.flies', inside).map(g => [...g.children]);
+      const CUTS = [0, .28, .55, .81, 1];
+      let stage = -1;
+      moveInside = () => {
+        const state = follow();
+        if (!state) return false;
+        const p = Math.max(state.now, 0), slide = Math.min(state.now, 0);
+        let at = 0;
+        while (at < 3 && p >= CUTS[at + 1]) at++;
+        if (at !== stage) {
+          stage = at;
+          items.forEach((li, i) => { li.classList.toggle('on', i === at); li.classList.toggle('past', i < at); });
+          shots.forEach((img, i) => img.classList.toggle('on', i === Math.min(at, 2)));
+        }
+        const X = Math.min(innerWidth, innerHeight * 1.7) / 2 + 110, Y = innerHeight / 2 + 110;
+        let gulp = 0;
+        groups.forEach((group, g) => {
+          // the first group is already on its way while the scene slides in
+          const s = (p - CUTS[g]) / (CUTS[g + 1] - CUTS[g]) + (g ? 0 : .2 * (1 + slide));
+          group.forEach((el, i) => {
+            const t = (s - i / group.length * .52) / .46;
+            const on = t > 0 && t < 1;
+            el.style.visibility = on ? 'visible' : 'hidden';
+            if (!on) return;
+            const a = i * 2.4 + g, far = (1 - t) ** 1.15;
+            const up = Math.sin(a) < 0; // never over the number: those come in from the sides
+            const near = t > .8 ? (1 - t) / .2 : 1;
+            if (t > .8) gulp = Math.max(gulp, 1 - Math.abs(t - .9) * 10);
+            el.style.transform = `translate(${(up ? Math.sign(Math.cos(a)) : Math.cos(a)) * far * X}px,${Math.max(Math.sin(a) * far * Y, -innerHeight * .11 * Math.min(1, far * 3))}px) rotate(${Math.sin(i * 5) * 26 * far}deg) scale(${.3 + .75 * near})`;
+            el.style.opacity = Math.min(1, near * 1.6);
+          });
+          const el = nums[g];
+          const n = Math.round(+el.dataset.to * (1 - (1 - clamp(s / .92)) ** 2));
+          if (g === at && shown[g] !== n) { shown[g] = n; write(el, n); }
+        });
+        const f = clamp((p - .82) / .12), turn = at < 3 ? Math.sin(p * 11.6) * 13 : 0;
+        space.style.setProperty('--f', (f * f * (3 - 2 * f)).toFixed(3));
+        main.style.transform = `translateY(${-slide * 90}px) rotateY(${turn * (1 - f)}deg) scale(${1 + gulp * .025})`;
+        return state.more;
+      };
+    }
   }
   const moveScrubs = () => {
     for (const el of scrubs) {
@@ -329,7 +407,8 @@
     fills.forEach((f, i) => f.style.setProperty('--f', bottom ? 1 : Math.min(Math.max((line - boxes[i].top) / boxes[i].height, 0), 1).toFixed(3)));
     dock?.classList.toggle('show', !!gone && !end);
     moveScrubs();
-    if (moveDrive()) { queued = true; requestAnimationFrame(onScroll); }
+    const a = moveDrive(), b = moveInside();
+    if (a || b) { queued = true; requestAnimationFrame(onScroll); }
   };
   addEventListener('scroll', () => { if (!queued) { queued = true; requestAnimationFrame(onScroll); } }, { passive: true });
   addEventListener('resize', onScroll);
