@@ -26,6 +26,9 @@ html.lang-it :is(h1,h2,h3){line-height:1.18;font-weight:800;letter-spacing:-.02e
 .skip-link{position:fixed;inset-block-start:10px;inset-inline-start:10px;z-index:30;padding:8px 14px;translate:0 -200%;border-radius:10px;background:var(--brand)}
 .skip-link:focus{translate:0}
 html:not(.offer) .only-offer,html:not(.offer) .offer-strip,html.offer .no-offer:not(.play-price),html.offer:not(.android) .play-price,html.android .ios-price{display:none!important}
+html:not(.android) .on-play,html.android .on-ios,html:not(.offer):not(.android) .offer-or-play{display:none!important}
+html.android em.ios-first{color:#ffd27a!important}
+html.android .badge.ios-first{background:#ffffff1a}
 
 /* buttons */
 .button,.store-button{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-block-size:56px;padding:10px 26px;border:1px solid transparent;border-radius:16px;background:var(--action);color:#fff;font-size:1.125rem;font-weight:800;text-align:center;line-height:1.3;box-shadow:0 14px 30px -12px #ff5100a6,inset 0 1px 0 #ffffff40;transition:transform .35s var(--spring)}
@@ -342,7 +345,8 @@ details[open] summary::after{transform:translateY(3px) rotate(225deg)}
   .topics{columns:1}
   .licence{grid-template-columns:92px minmax(0,1fr) auto;padding:14px;gap:4px 14px}
   .licence svg{inline-size:92px}
-  .licence .cost{grid-column:2;grid-row:2;text-align:start;display:flex;gap:10px;align-items:baseline}
+  .licence .cost{grid-column:2;grid-row:2;text-align:start;display:flex;flex-wrap:wrap;gap:0 10px;align-items:baseline}
+  .licence .cost>*{white-space:nowrap}
   .licence::after{grid-column:3;grid-row:1/3}
   .cmp :is(th,td){padding:12px 9px}
   .footer{grid-template-columns:1fr 1fr;padding-block-end:calc(104px + env(safe-area-inset-bottom))}

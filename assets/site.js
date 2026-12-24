@@ -9,6 +9,12 @@
   // Android: the single "get the app" buttons go to Google Play (landing.js then skips them).
   if (root.classList.contains('android')) for (const a of $$('[data-get]')) { a.href = PLAY; a.removeAttribute('data-store'); }
 
+  // Android has the A/B questions only until the other licences reach Google Play (PLAY_COURSES in parts.py).
+  if (root.classList.contains('android')) for (const el of $$('[data-play]')) {
+    el.dataset.to = el.dataset.play;
+    el.firstElementChild.textContent = '+' + new Intl.NumberFormat('ar-EG').format(+el.dataset.play);
+  }
+
   /* ---- menu on small screens ---- */
   const menu = $('.menu-button');
   const openMenu = on => { root.classList.toggle('menu-open', on); menu.setAttribute('aria-expanded', String(on)); };
