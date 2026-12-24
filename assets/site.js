@@ -244,11 +244,10 @@
     drive.classList.add('live');
     const [city, trees, lamps, front, dash, car, bike, walkers] = ['.city', '.trees', '.lamps', '.front', '.asphalt i', '.ride.car', '.ride.bike', '.walkers'].map(s => $(s, drive));
     const worlds = $$('.world', drive), far = $$('.far svg', drive);
-    const [word, ask, test, won] = ['.word', '.ask', '.test', '.won'].map(s => $(s, drive));
-    const says = $$('.says li', drive), dots = $$('.test b', drive), legs = $$('.leg', drive);
-    const time = $('.time', drive), done = $('.done', drive);
-    // [scroll progress, place on the road]: the car stops at the crossing and at the red light
-    const ROUTE = [[0, 0], [.36, 1050], [.5, 1050], [.62, 1920], [.78, 1920], [.9, 2600], [1, 2600]];
+    const [word, ask, won] = ['.word', '.ask', '.won'].map(s => $(s, drive));
+    const says = $$('.says li', drive), legs = $$('.leg', drive);
+    // [scroll progress, place on the road]: the car stops at the crossing
+    const ROUTE = [[0, 0], [.42, 1050], [.66, 1050], [.86, 1760], [1, 1760]];
     const place = p => {
       let i = 1;
       while (i < ROUTE.length - 1 && p > ROUTE[i][0]) i++;
@@ -258,7 +257,7 @@
     const hump = x => 14 * Math.exp(-(((x - 640) / 30) ** 2));
     const hop = (x, rear, front) => { const a = hump(x + rear), b = hump(x + front); return [-(a + b) / 2, Math.atan((a - b) / (front - rear)) * 57.3]; };
     const follow = pinned(drive);
-    let unit = 1, scene = -1, count = -1;
+    let unit = 1, scene = -1;
     const measure = () => { unit = lamps.offsetHeight / 210; };
     addEventListener('resize', measure);
     measure();
@@ -278,31 +277,22 @@
         v.style.visibility = on ? 'visible' : 'hidden';
         if (on) v.style.transform = `translateX(${(at - 145) * k}px) scaleX(-1)`;
       }
-      drive.style.setProperty('--d', clamp((p - .3) / .6).toFixed(3));
+      drive.style.setProperty('--d', clamp((p - .25) / .6).toFixed(3));
       const [cy, cr] = hop(x, -52, 55), [by, br] = hop(x, -172, -119);
       car.style.transform = `translate(${enter * k}px,${cy * k}px) rotate(${cr}deg)`;
       bike.style.transform = `translate(${enter * 1.25 * k}px,${by * k}px) rotate(${br}deg)`;
       drive.style.setProperty('--rot', `${((x + enter) * 3.37).toFixed(1)}deg`);
-      const w = clamp((p - .35) / .15);
+      const w = clamp((p - .4) / .24);
       walkers.style.transform = `translate(${w * -14 * k}px,${(w * 106 - 2) * k}px) scale(${-(.7 + w * .34)},${.7 + w * .34})`;
       walkers.style.opacity = clamp((1 - w) * 9);
       legs.forEach((leg, i) => { leg.style.transform = `rotate(${Math.sin(w * 26) * (i % 3 ? -23 : 23)}deg)`; });
-      word.classList.toggle('on', p > .07 && p < .25);
-      ask.classList.toggle('on', p > .33 && p < .52);
-      ask.classList.toggle('right', p > .42);
-      test.classList.toggle('on', p > .6 && p < .82);
-      won.classList.toggle('on', p > .89);
-      won.style.setProperty('--c', clamp((p - .89) / .08).toFixed(3));
-      drive.classList.toggle('go', p > .78);
-      const n = Math.round(clamp((p - .62) / .14) * 30);
-      if (n !== count) {
-        count = n;
-        dots.forEach((d, i) => { d.className = i < n ? (i === 12 ? 'no' : 'ok') : ''; });
-        done.textContent = `${n}/30`;
-        const left = 1200 - n * 31;
-        time.textContent = `${String(Math.floor(left / 60)).padStart(2, '0')}:${String(left % 60).padStart(2, '0')}`;
-      }
-      const s = p < .29 ? 0 : p < .56 ? 1 : p < .85 ? 2 : 3;
+      word.classList.toggle('on', p > .05 && p < .29);
+      ask.classList.toggle('on', p > .36 && p < .72);
+      ask.classList.toggle('right', p > .53);
+      won.classList.toggle('on', p > .8);
+      won.style.setProperty('--c', clamp((p - .8) / .12).toFixed(3));
+      drive.classList.toggle('over', p > .8);
+      const s = p < .32 ? 0 : p < .76 ? 1 : 2;
       if (s !== scene) { scene = s; says.forEach((el, i) => { el.className = i === s ? 'on' : i < s ? 'past' : ''; }); }
       return state.more;
     };
@@ -325,18 +315,18 @@
       inside.classList.add('live');
       const follow = pinned(inside), main = $('.main', inside), shots = $$('img', main), space = $('.space', inside);
       const groups = $$('.flies', inside).map(g => [...g.children]);
-      const CUTS = [0, .28, .55, .81, 1];
+      const CUTS = [0, .34, .67, 1];
       let stage = -1;
       moveInside = () => {
         const state = follow();
         if (!state) return false;
         const p = Math.max(state.now, 0), slide = Math.min(state.now, 0);
         let at = 0;
-        while (at < 3 && p >= CUTS[at + 1]) at++;
+        while (at < 2 && p >= CUTS[at + 1]) at++;
         if (at !== stage) {
           stage = at;
           items.forEach((li, i) => { li.classList.toggle('on', i === at); li.classList.toggle('past', i < at); });
-          shots.forEach((img, i) => img.classList.toggle('on', i === Math.min(at, 2)));
+          shots.forEach((img, i) => img.classList.toggle('on', i === at));
         }
         const X = Math.min(innerWidth, innerHeight * 1.7) / 2 + 110, Y = innerHeight / 2 + 110;
         let gulp = 0;
@@ -359,12 +349,33 @@
           const n = Math.round(+el.dataset.to * (1 - (1 - clamp(s / .92)) ** 2));
           if (g === at && shown[g] !== n) { shown[g] = n; write(el, n); }
         });
-        const f = clamp((p - .82) / .12), turn = at < 3 ? Math.sin(p * 11.6) * 13 : 0;
+        const f = clamp((p - .88) / .12), turn = Math.sin(p * 7) * 11;
+        inside.classList.toggle('over', p > .88);
         space.style.setProperty('--f', (f * f * (3 - 2 * f)).toFixed(3));
         main.style.transform = `translateY(${-slide * 90}px) rotateY(${turn * (1 - f)}deg) scale(${1 + gulp * .025})`;
         return state.more;
       };
     }
+  }
+  /* ---- licences: every vehicle drives into its lane ---- */
+  const lanes = calm ? null : $('.lanes');
+  let moveLanes = () => false;
+  if (lanes) {
+    lanes.classList.add('live');
+    const follow = pinned(lanes), rows = $$('li', lanes).map(li => [li, $('svg', li)]);
+    moveLanes = () => {
+      const state = follow();
+      if (!state) return false;
+      const q = (state.now + .7) / 1.4; // the first ones are already driving while the scene slides in
+      rows.forEach(([li, svg], i) => {
+        const t = clamp((q - i * .15) / .4), left = (1 - t) ** 3 * 420;
+        svg.style.transform = `translateX(${-left}px)`;
+        svg.style.setProperty('--rot', `${(-left * 2.4).toFixed(1)}deg`);
+        li.classList.toggle('in', t > .5);
+      });
+      lanes.classList.toggle('over', q > .95);
+      return state.more;
+    };
   }
   const moveScrubs = () => {
     for (const el of scrubs) {
@@ -407,8 +418,8 @@
     fills.forEach((f, i) => f.style.setProperty('--f', bottom ? 1 : Math.min(Math.max((line - boxes[i].top) / boxes[i].height, 0), 1).toFixed(3)));
     dock?.classList.toggle('show', !!gone && !end);
     moveScrubs();
-    const a = moveDrive(), b = moveInside();
-    if (a || b) { queued = true; requestAnimationFrame(onScroll); }
+    const a = moveDrive(), b = moveInside(), c = moveLanes();
+    if (a || b || c) { queued = true; requestAnimationFrame(onScroll); }
   };
   addEventListener('scroll', () => { if (!queued) { queued = true; requestAnimationFrame(onScroll); } }, { passive: true });
   addEventListener('resize', onScroll);
