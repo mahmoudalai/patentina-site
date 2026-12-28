@@ -1,0 +1,35 @@
+/* patentina.it/patente-estera/ : licence checker. Loaded after site.css and guide.css. */
+.ck-page{max-inline-size:620px}
+.ck-page>h1{text-align:center;font-size:clamp(1.8rem,7.4vw,2.7rem)}
+.ck-lead{text-align:center;margin-block-start:4px}
+.ck-box{margin-block-start:20px;padding:22px 18px;min-block-size:430px;border:1px solid #ffac7566;border-radius:26px;background:var(--card)}
+.ck-box h2{margin:0;font-size:clamp(1.3rem,5.4vw,1.6rem);outline:none}
+.ck-tag{color:var(--accent);font-weight:750}
+.ck-box .ck-hint{margin-block-start:4px;font-size:1.02rem;line-height:1.75}
+.ck-grid,.ck-list{display:grid;gap:10px;margin-block-start:18px}
+.ck-grid{grid-template-columns:1fr 1fr}
+.ck-grid button,.ck-list button,.ck-more summary{display:flex;align-items:center;justify-content:center;min-block-size:56px;padding:8px 12px;border:1px solid var(--line);border-radius:16px;background:#ffffff12;color:var(--ink);font-size:1.12rem;font-weight:750;line-height:1.4;text-align:center;transition:transform .2s var(--out),border-color .2s}
+.ck-list button{justify-content:flex-start;padding-inline:18px;min-block-size:60px;text-align:start}
+.ck-box button[data-pick]:active{transform:scale(.97)}
+@media (hover:hover){.ck-box button[data-pick]:hover,.ck-more summary:hover{border-color:var(--accent)}}
+.ck-more{margin-block-start:10px}
+.ck-more summary{cursor:pointer;list-style:none;background:none}
+.ck-more summary::-webkit-details-marker{display:none}
+.ck-more .ck-grid{margin-block-start:10px}
+.ck-box>.text-button{margin-block-start:12px}
+.ck-result{--c:var(--green);margin:-6px -4px 0;padding:18px;border:1px solid var(--c);border-radius:20px;background:color-mix(in srgb,var(--c) 13%,transparent)}
+.ck-result.no{--c:#ff6b6b}.ck-result.wait{--c:var(--gold)}
+.ck-result h2{color:var(--c);font-size:clamp(1.45rem,6.4vw,1.9rem)}
+.ck-result p{margin-block-start:4px;font-size:1.12rem;font-weight:600}
+.ck-points{display:grid;gap:12px;margin-block-start:18px;padding:0;list-style:none;line-height:1.75}
+.ck-points li{position:relative;padding-inline-start:36px}
+.ck-points li::before{content:"";position:absolute;inset-inline-start:0;inset-block-start:3px;inline-size:24px;block-size:24px;border-radius:50%;background:var(--c,#ff9a5f);mask:var(--i) center/100% no-repeat;-webkit-mask:var(--i) center/100% no-repeat}
+.ck-points .ok{--c:var(--green);--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 12.500 4.500 4.500L19 7.500'/%3E%3C/svg%3E")}
+.ck-points .no{--c:#ff6b6b;--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.6' stroke-linecap='round'%3E%3Cpath d='m6 6 12 12M18 6 6 18'/%3E%3C/svg%3E")}
+.ck-points .do{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.6' stroke-linecap='round'%3E%3Cpath d='M12 5v9M12 18.500v.1'/%3E%3C/svg%3E")}
+.ck-actions{display:grid;gap:10px;margin-block-start:20px}
+.ck-actions .button{inline-size:100%}
+.ck-actions .ck-wa{background:#25d366;color:#04240f;box-shadow:none}
+.ck-wa svg{inline-size:24px;block-size:24px;flex:none}
+.ck-box .ck-again{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 14px;margin-block-start:10px}
+.ck-page .cta{margin-block-start:48px}
