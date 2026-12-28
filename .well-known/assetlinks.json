@@ -1,0 +1,14 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.patentina.app",
+      "sha256_cert_fingerprints": [
+        "5B:2D:BE:EA:AA:83:70:5F:F2:D8:BE:CB:A6:41:C8:B6:D1:F1:50:D2:F2:5B:DE:B5:B5:C7:0B:E2:1B:61:EA:D0",
+        "04:93:A7:A3:3A:DE:E6:47:AC:BF:B5:63:EF:7A:E8:D1:CA:A0:D7:AC:A3:8C:DA:B8:FD:96:05:DD:4C:33:2B:4A",
+        "F7:FA:F1:C8:AE:2E:7E:B5:C9:06:38:60:81:7F:74:F3:31:27:F4:D4:AE:7B:78:C3:7A:5E:DD:3D:BE:6F:C9:0B"
+      ]
+    }
+  }
+]
