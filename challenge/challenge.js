@@ -87,10 +87,24 @@
   const bidi = (s) => esc(s).replace(/[A-Za-zÀ-ÿ][A-Za-zÀ-ÿ0-9'’ .…/-]*[A-Za-zÀ-ÿ0-9…]|[A-Za-zÀ-ÿ]/g, (m) => `<bdi dir="ltr">${m}</bdi>`);
   const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const tap = () => { try { navigator.vibrate?.(8); } catch { /* not on this phone */ } };
+  // ---- the visitor's country decides the Arabic: Egyptian is in the page, the others are fetched when chosen
+  const COUNTRY = "patentina_country";
+  const DIALECTS = { ma: "ar-MA", tn: "ar-TN", dz: "ar-DZ", sy: "ar-SY" };
+  let dialect = null;
+  /** An Egyptian text of this page in the chosen dialect. */
+  const T = (text, values = {}) => (dialect?.t[text] ?? text).replace(/\{(\w+)\}/g, (_, k) => values[k]);
+  /** [translation, explanation] of a question in the chosen dialect. */
+  const inArabic = (q) => dialect?.q[q.id] ?? [q.ar, q.exAr];
+  function speakLike(code, texts) {
+    dialect = texts;
+    for (const el of document.querySelectorAll("[data-t]")) el.textContent = T((el.dataset.t ||= el.textContent));
+    for (const id of ["play", "result", "ask"]) document.getElementById(id).lang = DIALECTS[code] || "ar-EG";
+  }
+
   const app = $("#play"), scroller = $("[data-scroll]");
 
   let index = 0, answers = [], elapsed = 0, startedAt = 0, ticker = 0, finished = false;
-  let translated = false, hinted = false;
+  let translated = true, hinted = false;
   try { hinted = localStorage.getItem("patentina_word_hint") === "1"; } catch { /* private mode */ }
   const questions = () => SETS[set - 1];
   const right = (i) => answers[i] === questions()[i].ok;
@@ -134,7 +148,7 @@
     if (again || !lines.length) return;
     const mine = voice = { button, paint, section };
     paint(true);
-    const fail = () => { if (voice !== mine) return; hush(); problem?.("الصوت مش متاح دلوقتي. جرّب تاني."); };
+    const fail = () => { if (voice !== mine) return; hush(); problem?.(T("الصوت مش متاح دلوقتي. جرّب تاني.")); };
     // One player for all lines: a phone lets a page go on playing only the player that was tapped.
     const player = lang === "ar" ? new Audio() : null;
     const next = (i) => {
@@ -181,8 +195,8 @@
       b.lang = lang === "it" ? "it" : "ar-EG";
       const paint = (on) => {
         b.setAttribute("aria-pressed", String(on));
-        b.setAttribute("aria-label", on ? "وقّف القراءة" : lang === "it" ? "اسمع بالإيطالي" : "اسمع بالمصري");
-        b.innerHTML = icon(on ? "square" : "volume", on ? "on-square" : "") + `<span>${lang === "it" ? (on ? "Stop" : "Italiano") : on ? "وقّف" : "بالمصري"}</span>`;
+        b.setAttribute("aria-label", T(on ? "وقّف القراءة" : lang === "it" ? "اسمع بالإيطالي" : "اسمع بالمصري"));
+        b.innerHTML = icon(on ? "square" : "volume", on ? "on-square" : "") + `<span>${lang === "it" ? (on ? "Stop" : "Italiano") : T(on ? "وقّف" : "بالمصري")}</span>`;
       };
       paint(false);
       b.addEventListener("click", () => { tap(); speak(b, lang, lines, { paint, section, problem }); });
@@ -248,22 +262,22 @@
     document.head.append(s);
   }));
   function sheetMessage(dialog, text, retry) {
-    dialog.innerHTML = `<div class="grip"></div><div class="sheet-load"><p>${text}</p></div><div class="th-foot"><button type="button">${retry ? "جرّب تاني" : "ارجع للاختبار"}</button></div>`;
+    dialog.innerHTML = `<div class="grip"></div><div class="sheet-load"><p>${text}</p></div><div class="th-foot"><button type="button">${T(retry ? "جرّب تاني" : "ارجع للاختبار")}</button></div>`;
     dialog.querySelector("button").addEventListener("click", retry || (() => closeSheet(dialog)));
   }
 
   async function openTheory(q) {
     const dialog = $("#theory");
-    sheetMessage(dialog, "ثانية واحدة…");
+    sheetMessage(dialog, T("ثانية واحدة…"));
     if (!dialog.open) openSheet(dialog);
     let page;
     try { page = await load(`/challenge/theory/${q.t}.json`); }
-    catch { sheetMessage(dialog, "الشرح ما فتحش. شوف الإنترنت وجرّب تاني.", () => openTheory(q)); return; }
+    catch { sheetMessage(dialog, T("الشرح ما فتحش. شوف الإنترنت وجرّب تاني."), () => openTheory(q)); return; }
     if (!dialog.open) return;
     dialog.innerHTML = `<div class="grip"></div>
-      <div class="th-top"><button type="button" class="back">${icon("arrowLeft")}<span dir="rtl">ارجع للاختبار</span></button></div>
+      <div class="th-top"><button type="button" class="back">${icon("arrowLeft")}<span dir="rtl">${T("ارجع للاختبار")}</span></button></div>
       <div class="th-body">${page.html}</div>
-      <div class="th-foot"><button type="button">${icon("check")}<span dir="rtl">ارجع للاختبار</span></button></div>`;
+      <div class="th-foot"><button type="button">${icon("check")}<span dir="rtl">${T("ارجع للاختبار")}</span></button></div>`;
     for (const b of dialog.querySelectorAll(".back, .th-foot button")) b.addEventListener("click", () => { tap(); closeSheet(dialog); });
     listenPair(dialog.querySelector("[data-theory-voice]"), page.say, page.v, {
       wide: true,
@@ -302,11 +316,11 @@
   }
   async function openBuddy(q, i) {
     const dialog = $("#buddy");
-    sheetMessage(dialog, "ثانية واحدة…");
+    sheetMessage(dialog, T("ثانية واحدة…"));
     if (!dialog.open) openSheet(dialog);
     let chat, fig;
     try { chat = await load(`/challenge/more/${q.id}.json`); fig = q.t && (await load(`/challenge/theory/${q.t}.json`)).fig; }
-    catch { sheetMessage(dialog, "صاحبك مش بيرد. شوف الإنترنت وجرّب تاني.", () => openBuddy(q, i)); return; }
+    catch { sheetMessage(dialog, T("صاحبك مش بيرد. شوف الإنترنت وجرّب تاني."), () => openBuddy(q, i)); return; }
     if (!dialog.open) return;
     const open = known(i);
     const why = open && (right(i) ? chat.good : chat.bad);
@@ -370,7 +384,7 @@
     $("[data-rival-score]").textContent = `${rival.score}/5`;
     $("[data-rival-time]").textContent = clock(rival.seconds);
     $("[data-rival]").hidden = false;
-    $("[data-lead]").textContent = "نفس الـ ٥ أسئلة من امتحان الرخصة، وعلى نفس شاشة التطبيق. تقدر تكسب؟";
+    $("[data-lead]").textContent = "نفس الـ ٥ أسئلة، والترجمة بلهجة بلدك. تقدر تكسب؟";
   }
   track("challenge_view", rival ? "friend" : "new");
 
@@ -378,11 +392,11 @@
   function paintHead() {
     const all = questions();
     $("[data-quiz]").textContent = `Quiz ${set}`;
-    $("[data-answered]").textContent = `${all.length - blanks()}/${all.length} إجابات`;
-    $("[data-count]").innerHTML = `السؤال <b>${index + 1}</b> من ${all.length}`;
+    $("[data-answered]").textContent = T("{n} إجابات", { n: `${all.length - blanks()}/${all.length}` });
+    $("[data-count]").innerHTML = T("السؤال <b>{n}</b> من {all}", { n: index + 1, all: all.length });
     $("[data-nums]").innerHTML = all.map((_, i) => {
       const state = answers[i] === undefined ? "" : right(i) ? "ok" : "ko";
-      return `<button type="button" class="${state}" data-go="${i}"${i === index ? ' aria-current="step"' : ""} aria-label="السؤال ${i + 1}، ${state === "ok" ? "إجابة صح" : state ? "إجابة غلط" : "لسه من غير إجابة"}"><i>${i + 1}</i></button>`;
+      return `<button type="button" class="${state}" data-go="${i}"${i === index ? ' aria-current="step"' : ""} aria-label="السؤال ${i + 1}، ${T(state === "ok" ? "إجابة صح" : state ? "إجابة غلط" : "لسه من غير إجابة")}"><i>${i + 1}</i></button>`;
     }).join("");
   }
   function paintFoot(fresh) {
@@ -396,9 +410,9 @@
     }).join("");
     const prev = $("[data-prev]"), next = $("[data-next]"), last = index === questions().length - 1;
     prev.disabled = index === 0;
-    prev.innerHTML = `${icon("left")}<span>اللي قبله</span>`;
+    prev.innerHTML = `${icon("left")}<span>${T("اللي قبله")}</span>`;
     next.className = last ? "send" : known(index) ? "go" : "";
-    next.innerHTML = last ? `${icon("sparkles")}<span>${finished ? "ارجع لنتيجتك" : "سلّم الاختبار"}</span>` : `<span>اللي بعده</span>${icon("right")}`;
+    next.innerHTML = last ? `${icon("sparkles")}<span>${T(finished ? "ارجع لنتيجتك" : "سلّم الاختبار")}</span>` : `<span>${T("اللي بعده")}</span>${icon("right")}`;
   }
   function paintCard(direction) {
     const q = questions()[index];
@@ -406,18 +420,18 @@
     scroller.innerHTML = `<div class="quiz-card${direction && !calm ? " in" : ""}" style="--from:${direction * 300}px">
       ${q.img ? `<div class="quiz-figure"><img src="/challenge/img/${q.img[0]}" width="${q.img[1]}" height="${q.img[2]}" alt="صورة السؤال"></div>` : ""}
       <div class="quiz-pin"><p class="quiz-text" lang="it" dir="ltr" data-it>${q.w.map((w, i) => (w[1] ? `<span role="button" tabindex="0" aria-expanded="false" data-word="${i}"${w.length > 2 ? ' class="term"' : ""}>${esc(w[0])}</span>` : esc(w[0]))).join("")}</p>
-        <p class="quiz-hint" data-hint${hinted ? " hidden" : ""}>دوس على أي كلمة تعرف معناها.</p>
+        <p class="quiz-hint" data-hint${hinted ? " hidden" : ""}>${T("دوس على أي كلمة تعرف معناها.")}</p>
         <div data-meaning></div>
-        <p class="quiz-tr" data-ar${translated ? "" : " hidden"}>${bidi(q.ar)}</p></div>
+        <p class="quiz-tr" data-ar${translated ? "" : " hidden"}>${bidi(inArabic(q)[0])}</p></div>
       <div class="quiz-tools">
         <div data-listen><button type="button" class="pill p-listen" aria-haspopup="menu"></button></div>
         <div><button type="button" class="pill p-tr" data-translate aria-expanded="${translated}">${icon("languages")}<span lang="it">Traduci</span></button></div>
-        <div><button type="button" class="pill p-th" data-theory aria-haspopup="dialog">${icon("book")}<span>النظرية</span></button></div>
-        <div><button type="button" class="pill p-sp" data-buddy aria-haspopup="dialog">${icon("chat")}<span>اشرحلي</span></button></div>
+        <div><button type="button" class="pill p-th" data-theory aria-haspopup="dialog">${icon("book")}<span>${T("النظرية")}</span></button></div>
+        <div><button type="button" class="pill p-sp" data-buddy aria-haspopup="dialog">${icon("chat")}<span>${T("اشرحلي")}</span></button></div>
       </div>
       <p class="voice-note" role="status" data-voice-note hidden></p>
       <div data-fb></div>
-      <div class="report"><a href="mailto:support@patentina.it?subject=${encodeURIComponent(`Domanda ${q.id} (sfida)`)}" aria-label="بلّغ عن مشكلة في السؤال"><span>${icon("flag")}بلغ</span></a></div>
+      <div class="report"><a href="mailto:support@patentina.it?subject=${encodeURIComponent(`Domanda ${q.id} (sfida)`)}" aria-label="${T("بلّغ عن مشكلة في السؤال")}"><span>${icon("flag")}بلغ</span></a></div>
     </div>`;
     scroller.scrollTop = 0;
     paintListen();
@@ -439,7 +453,7 @@
 
   function paintListen(on) {
     const b = scroller.querySelector(".p-listen");
-    if (b) b.innerHTML = icon(on ? "square" : "volume", on ? "on-square" : "") + `<span>${on ? "وقّف" : "اسمع"}</span>`;
+    if (b) b.innerHTML = icon(on ? "square" : "volume", on ? "on-square" : "") + `<span>${T(on ? "وقّف" : "اسمع")}</span>`;
   }
   function closeMenu() { scroller.querySelector(".menu")?.remove(); }
   function listen(button) {
@@ -452,7 +466,7 @@
     const menu = document.createElement("div");
     menu.className = "menu";
     menu.setAttribute("role", "menu");
-    menu.innerHTML = `<button type="button" role="menuitem">${icon("volume")}<span lang="it">Italiano</span></button><button type="button" role="menuitem">${icon("volume")}<span>بالمصري</span></button>`;
+    menu.innerHTML = `<button type="button" role="menuitem">${icon("volume")}<span lang="it">Italiano</span></button><button type="button" role="menuitem">${icon("volume")}<span>${T("بالمصري")}</span></button>`;
     if (scroller.getBoundingClientRect().bottom - button.getBoundingClientRect().bottom < 124) menu.classList.add("up");
     [...menu.children].forEach((b, i) => b.addEventListener("click", () => { tap(); closeMenu(); button.focus(); play(i ? "ar" : "it"); }));
     button.after(menu);
@@ -471,7 +485,7 @@
     hinted = true;
     scroller.querySelector("[data-hint]").hidden = true;
     try { localStorage.setItem("patentina_word_hint", "1"); } catch { /* private mode */ }
-    box.innerHTML = `<section class="w-card"><header><h3 lang="it">${esc(text)}</h3><button type="button" aria-label="اقفل معنى الكلمة">${icon("x")}</button></header><p>${bidi(meaning)}</p>${parts?.length ? `<dl>${parts.map(([a, b]) => `<div><dt lang="it" dir="ltr">${esc(a)}</dt><dd>${bidi(b)}</dd></div>`).join("")}</dl>` : ""}<div data-sound></div></section>`;
+    box.innerHTML = `<section class="w-card"><header><h3 lang="it">${esc(text)}</h3><button type="button" aria-label="${T("اقفل معنى الكلمة")}">${icon("x")}</button></header><p>${bidi(meaning)}</p>${parts?.length ? `<dl>${parts.map(([a, b]) => `<div><dt lang="it" dir="ltr">${esc(a)}</dt><dd>${bidi(b)}</dd></div>`).join("")}</dl>` : ""}<div data-sound></div></section>`;
     listenPair(box.querySelector("[data-sound]"), [["", text]], sound ? [["", sound]] : []);
     box.querySelector(".listen").className = "w-row";
     box.querySelector("header button").addEventListener("click", () => { openWord(null); el.focus({ preventScroll: true }); });
@@ -485,7 +499,7 @@
     if (!known(index)) return;
     const good = right(index);
     scroller.querySelector(".quiz-pin").classList.add("pinned");
-    box.innerHTML = `<div class="quiz-fb${good ? "" : " bad"}" data-feedback><div class="fb-head"><i>${icon(good ? "check" : "alert")}</i><span role="status" data-verdict>${good ? "إجابة صح" : given === undefined ? "ما جاوبتش السؤال ده" : "إجابة غلط"}</span></div>${good ? "" : `<p class="fb-right" dir="ltr"><span dir="rtl">الإجابة الصح: <bdi lang="it" data-right>${q.ok ? "VERO" : "FALSO"}</bdi></span></p><p class="fb-it" lang="it" dir="ltr">${esc(q.ex)}</p><p class="fb-ar">${bidi(q.exAr)}</p><div data-read></div>`}</div>`;
+    box.innerHTML = `<div class="quiz-fb${good ? "" : " bad"}" data-feedback><div class="fb-head"><i>${icon(good ? "check" : "alert")}</i><span role="status" data-verdict>${T(good ? "إجابة صح" : given === undefined ? "ما جاوبتش السؤال ده" : "إجابة غلط")}</span></div>${good ? "" : `<p class="fb-right" dir="ltr"><span dir="rtl">${T("الإجابة الصح:")} <bdi lang="it" data-right>${q.ok ? "VERO" : "FALSO"}</bdi></span></p><p class="fb-it" lang="it" dir="ltr">${esc(q.ex)}</p><p class="fb-ar">${bidi(inArabic(q)[1])}</p><div data-read></div>`}</div>`;
     if (!good) listenPair(box.querySelector("[data-read]"), [["", q.ex]], q.va.map((k) => ["", k]));
     if (!fresh) return;
     const fb = box.firstChild, pin = scroller.querySelector(".quiz-pin");
@@ -528,21 +542,21 @@
     paintFoot(true);
     $("[data-next]").focus({ preventScroll: true });
   }
-  function blankWords(n) { return n === 1 ? "سؤال واحد فاضي" : n === 2 ? "سؤالين فاضيين" : `${n} أسئلة فاضية`; }
+  const blankWords = (n) => T(n === 1 ? "لسه فيه سؤال واحد فاضي" : n === 2 ? "لسه فيه سؤالين فاضيين" : "لسه فيه {n} أسئلة فاضية", { n });
   function submit() {
     const left = blanks();
     if (!left) { finish(); return; }
-    ask(`لسه فيه ${blankWords(left)}`, "السؤال الفاضي بيتحسب غلطة.", [
-      ["كمّل الأسئلة الفاضية", () => go(questions().findIndex((_, i) => answers[i] === undefined))],
-      ["سلّم كده", finish],
+    ask(blankWords(left), T("السؤال الفاضي بيتحسب غلطة."), [
+      [T("كمّل الأسئلة الفاضية"), () => go(questions().findIndex((_, i) => answers[i] === undefined))],
+      [T("سلّم كده"), finish],
     ]);
   }
   function leave() {
     hush();
     if (finished) { show("result"); return; }
-    const out = () => { runClock(false); show("intro"); $("[data-start]").textContent = answers.length ? "كمّل التحدي" : "ابدأ التحدي"; };
+    const out = () => { runClock(false); show("intro"); $("[data-start]").hidden = !answers.length; $("[data-start]").textContent = T("كمّل التحدي"); };
     if (!answers.length) { out(); return; }
-    ask("عايز تخرج من الاختبار؟", "إجاباتك مستنياك هنا طول ما الصفحة مفتوحة.", [["كمّل الاختبار"], ["اخرج وكمّل بعدين", out]]);
+    ask(T("عايز تخرج من الاختبار؟"), T("إجاباتك مستنياك هنا طول ما الصفحة مفتوحة."), [[T("كمّل الاختبار")], [T("اخرج وكمّل بعدين"), out]]);
   }
 
   function finish() {
@@ -561,14 +575,14 @@
       ["جامد! غلطة واحدة بس", "شوف صاحبك يقدر يعدّيك ولا لأ."],
       ["سواق بجد! ولا غلطة", "ابعتها لصاحبك اللي فاكر نفسه سواق."],
     ];
-    let [headline, sub] = lines[points];
-    let outcome = "نتيجتك";
+    let [headline, sub] = lines[points].map((l) => T(l));
+    let outcome = T("نتيجتك");
     if (rival) {
       const diff = points - rival.score || rival.seconds - time;
-      const name = rival.name || "صاحبك";
-      outcome = diff > 0 ? "كسبت التحدي 🏆" : diff < 0 ? "المرة دي مش ليك" : "تعادل!";
-      headline = diff > 0 ? `غلبت ⁨${name}⁩!` : diff < 0 ? `التحدي راح لـ ⁨${name}⁩` : `إنت و⁨${name}⁩ زي بعض`;
-      sub = `نتيجة ⁨${name}⁩: ${ar(rival.score)} من ٥ في ⁨${ar(clock(rival.seconds))}⁩. ${diff > 0 ? "ابعت نتيجتك ورد على التحدي!" : "ابعت التحدي لحد تاني وشوف هيعمل إيه."}`;
+      const name = rival.name || T("صاحبك");
+      outcome = T(diff > 0 ? "كسبت التحدي 🏆" : diff < 0 ? "المرة دي مش ليك" : "تعادل!");
+      headline = T(diff > 0 ? "غلبت ⁨{name}⁩!" : diff < 0 ? "التحدي راح لـ ⁨{name}⁩" : "إنت و⁨{name}⁩ زي بعض", { name });
+      sub = `${T("نتيجة ⁨{name}⁩: {score} من ٥ في ⁨{time}⁩.", { name, score: ar(rival.score), time: ar(clock(rival.seconds)) })} ${T(diff > 0 ? "ابعت نتيجتك ورد على التحدي!" : "ابعت التحدي لحد تاني وشوف هيعمل إيه.")}`;
     }
     $("[data-outcome]").textContent = outcome;
     $("[data-headline]").textContent = headline;
@@ -590,7 +604,7 @@
     requestAnimationFrame(() => { ring.classList.add("go"); ring.style.setProperty("--off", 276.46 * (1 - points / 5)); });
     $("[data-marks]").innerHTML = questions().map((_, i) => {
       const none = answers[i] === undefined, ok = right(i);
-      return `<button type="button" class="${none ? "none" : ok ? "ok" : "ko"}" data-review="${i}" aria-label="السؤال ${i + 1}، ${none ? "فاضي" : ok ? "إجابة صح" : "إجابة غلط"}. شوف الشرح"><i>${none ? i + 1 : icon(ok ? "check" : "x")}</i></button>`;
+      return `<button type="button" class="${none ? "none" : ok ? "ok" : "ko"}" data-review="${i}" aria-label="السؤال ${i + 1}، ${T(none ? "فاضي" : ok ? "إجابة صح" : "إجابة غلط")}. ${T("شوف الشرح")}"><i>${none ? i + 1 : icon(ok ? "check" : "x")}</i></button>`;
     }).join("");
   }
 
@@ -607,7 +621,7 @@
     url.hash = `${result.score}-${result.time}${safe ? "-" + safe : ""}`;
     return url.href;
   }
-  const shareText = () => `جبت ${ar(result.score)} من ٥ في أسئلة الرخصة الإيطالية 🚗\nفاكر نفسك سواق؟ ورّيني 😏\nمن غير تسجيل، دوس والعب:`;
+  const shareText = () => [T("جبت {score} من ٥ في أسئلة الرخصة الإيطالية 🚗", { score: ar(result.score) }), T("فاكر نفسك سواق؟ ورّيني 😏"), T("من غير تسجيل، دوس والعب:")].join("\n");
   function paintShare() {
     $("[data-whatsapp]").href = `https://wa.me/?text=${encodeURIComponent(`${shareText()}\n${shareLink("whatsapp")}`)}`;
   }
@@ -621,12 +635,34 @@
     const status = $("[data-status]");
     try {
       await navigator.clipboard.writeText(`${shareText()}\n${url}`);
-      status.textContent = "اتنسخ التحدي. الزقه في أي مكان.";
-    } catch { status.textContent = "المشاركة مش شغّالة هنا. استخدم زرار واتساب."; }
+      status.textContent = T("اتنسخ التحدي. الزقه في أي مكان.");
+    } catch { status.textContent = T("المشاركة مش شغّالة هنا. استخدم زرار واتساب."); }
   }
 
   $("[data-exit]").innerHTML = icon("arrowLeft");
   $("[data-start]").addEventListener("click", start);
+
+  // ---- choosing a country starts the questions
+  const countries = [...document.querySelectorAll("[data-country]")];
+  const mark = (code) => { for (const b of countries) b.setAttribute("aria-pressed", String(b.dataset.country === code)); };
+  try { mark(localStorage.getItem(COUNTRY)); } catch { /* private mode */ }
+  let choosing = 0;
+  async function choose(code) {
+    const mine = ++choosing, note = $("[data-pick-note]");
+    tap();
+    mark(code);
+    note.textContent = "";
+    let texts = null;
+    if (DIALECTS[code]) {
+      try { texts = await load(`/challenge/dialects/${code}.json?v=1`); }
+      catch { if (mine === choosing) note.textContent = "الإنترنت ضعيف. جرّب تاني."; return; }
+    }
+    if (mine !== choosing) return;
+    try { localStorage.setItem(COUNTRY, code); } catch { /* private mode */ }
+    speakLike(code, texts);
+    start();
+  }
+  for (const b of countries) b.addEventListener("click", () => choose(b.dataset.country));
   $("[data-exit]").addEventListener("click", leave);
   $("[data-nums]").addEventListener("click", (e) => { const b = e.target.closest("[data-go]"); if (b) { tap(); go(Number(b.dataset.go)); } });
   $("[data-answers]").addEventListener("click", (e) => { const b = e.target.closest("[data-answer]"); if (b && !b.disabled) answer(b.dataset.answer === "1"); });
