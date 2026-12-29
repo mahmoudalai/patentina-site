@@ -90,6 +90,8 @@
   // ---- the visitor's country decides the Arabic: Egyptian is in the page, the others are fetched when chosen
   const COUNTRY = "patentina_country";
   const DIALECTS = { ma: "ar-MA", tn: "ar-TN", dz: "ar-DZ", sy: "ar-SY" };
+  /** These dialects have their own recordings; the others are read by the Egyptian voice. */
+  const VOICED = ["sy"];
   let dialect = null;
   /** An Egyptian text of this page in the chosen dialect. */
   const T = (text, values = {}) => (dialect?.t[text] ?? text).replace(/\{(\w+)\}/g, (_, k) => values[k]);
@@ -97,6 +99,7 @@
   const wordIn = (meaning) => dialect?.w[meaning] ?? meaning;
   /** [translation, explanation] of a question in the chosen dialect. */
   const inArabic = (q) => dialect?.q[q.id] ?? [q.ar, q.exAr];
+  const lined = (recordings) => recordings.map((name) => ["", name]);
   function speakLike(code, texts) {
     dialect = texts && { code, ...texts };
     for (const el of document.querySelectorAll("[data-t]")) el.textContent = T((el.dataset.t ||= el.textContent));
@@ -194,7 +197,7 @@
       if (!lines.length || (lang === "it" && !synth)) return;
       const b = document.createElement("button");
       b.type = "button";
-      b.lang = lang === "it" ? "it" : "ar-EG";
+      b.lang = lang === "it" ? "it" : dialect?.a ? DIALECTS[dialect.code] : "ar-EG";
       const paint = (on) => {
         b.setAttribute("aria-pressed", String(on));
         b.setAttribute("aria-label", T(on ? "وقّف القراءة" : lang === "it" ? "اسمع بالإيطالي" : "اسمع بالمصري"));
@@ -285,7 +288,7 @@
       if (text) el.innerHTML = el.matches(".tp-badge") ? esc(text).replace(/\d+/, "<b>$&</b>") : bidi(text).replaceAll("<bdi ", '<bdi class="tp-it" ');
     }
     for (const b of dialog.querySelectorAll(".back, .th-foot button")) b.addEventListener("click", () => { tap(); closeSheet(dialog); });
-    listenPair(dialog.querySelector("[data-theory-voice]"), page.say, page.v, {
+    listenPair(dialog.querySelector("[data-theory-voice]"), page.say, dialect?.a?.theory[q.t] ?? page.v, {
       wide: true,
       section: (name) => {
         for (const el of dialog.querySelectorAll("[data-voice-section]")) {
@@ -350,7 +353,7 @@
       const box = el.querySelector(".sb-figure");
       if (r.fig === "q") box.innerHTML = `<img src="/challenge/img/${q.img[0]}" width="${q.img[1]}" height="${q.img[2]}" alt="${T("صورة السؤال")}">`;
       else if (box) drawFigure(box, fig, captions);
-      listenPair(el.querySelector(".sb-voice"), r.say ? [["", r.say]] : [], r.v.map((k) => ["", k]));
+      listenPair(el.querySelector(".sb-voice"), r.say ? [["", r.say]] : [], lined(dialect?.a?.chat[q.id][key] ?? r.v));
       return el;
     }
     function paintChips() {
@@ -467,7 +470,7 @@
     if (scroller.querySelector(".menu")) { closeMenu(); return; }
     const q = questions()[index];
     const note = scroller.querySelector("[data-voice-note]");
-    const play = (lang) => speak(button, lang, lang === "it" ? [["", q.it]] : q.vq.map((k) => ["", k]), { paint: paintListen, problem: (t) => { note.textContent = t; note.hidden = !t; } });
+    const play = (lang) => speak(button, lang, lang === "it" ? [["", q.it]] : lined(dialect?.a?.q[q.id][0] ?? q.vq), { paint: paintListen, problem: (t) => { note.textContent = t; note.hidden = !t; } });
     if (!synth) { play("ar"); return; }
     const menu = document.createElement("div");
     menu.className = "menu";
@@ -492,7 +495,7 @@
     scroller.querySelector("[data-hint]").hidden = true;
     try { localStorage.setItem("patentina_word_hint", "1"); } catch { /* private mode */ }
     box.innerHTML = `<section class="w-card"><header><h3 lang="it">${esc(text)}</h3><button type="button" aria-label="${T("اقفل معنى الكلمة")}">${icon("x")}</button></header><p>${bidi(wordIn(meaning))}</p>${parts?.length ? `<dl>${parts.map(([a, b]) => `<div><dt lang="it" dir="ltr">${esc(a)}</dt><dd>${bidi(wordIn(b))}</dd></div>`).join("")}</dl>` : ""}<div data-sound></div></section>`;
-    listenPair(box.querySelector("[data-sound]"), [["", text]], sound ? [["", sound]] : []);
+    listenPair(box.querySelector("[data-sound]"), [["", text]], lined(sound ? dialect?.a?.w[meaning] ?? [sound] : []));
     box.querySelector(".listen").className = "w-row";
     box.querySelector("header button").addEventListener("click", () => { openWord(null); el.focus({ preventScroll: true }); });
     fitFigure();
@@ -506,7 +509,7 @@
     const good = right(index);
     scroller.querySelector(".quiz-pin").classList.add("pinned");
     box.innerHTML = `<div class="quiz-fb${good ? "" : " bad"}" data-feedback><div class="fb-head"><i>${icon(good ? "check" : "alert")}</i><span role="status" data-verdict>${T(good ? "إجابة صح" : given === undefined ? "ما جاوبتش السؤال ده" : "إجابة غلط")}</span></div>${good ? "" : `<p class="fb-right" dir="ltr"><span dir="rtl">${T("الإجابة الصح:")} <bdi lang="it" data-right>${q.ok ? "VERO" : "FALSO"}</bdi></span></p><p class="fb-it" lang="it" dir="ltr">${esc(q.ex)}</p><p class="fb-ar">${bidi(inArabic(q)[1])}</p><div data-read></div>`}</div>`;
-    if (!good) listenPair(box.querySelector("[data-read]"), [["", q.ex]], q.va.map((k) => ["", k]));
+    if (!good) listenPair(box.querySelector("[data-read]"), [["", q.ex]], lined(dialect?.a?.q[q.id][1] ?? q.va));
     if (!fresh) return;
     const fb = box.firstChild, pin = scroller.querySelector(".quiz-pin");
     const covered = (getComputedStyle(pin).position === "sticky" ? pin.offsetHeight : 0) + 8;
@@ -660,7 +663,10 @@
     note.textContent = "";
     let texts = null;
     if (DIALECTS[code]) {
-      try { texts = await load(`/challenge/dialects/${code}.json?v=2`); }
+      try {
+        const [words, a] = await Promise.all([load(`/challenge/dialects/${code}.json?v=3`), VOICED.includes(code) ? load(`/challenge/dialects/${code}-voice.json?v=1`) : null]);
+        texts = { ...words, a };
+      }
       catch { if (mine === choosing) note.textContent = "الإنترنت ضعيف. جرّب تاني."; return; }
     }
     if (mine !== choosing) return;
