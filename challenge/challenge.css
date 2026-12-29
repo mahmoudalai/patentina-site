@@ -264,6 +264,8 @@ html.playing body > :not(main, dialog), html.playing main > :not(.app) { display
 .sb-topic { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sb-close { padding: 0; border: 0; }
 .sb-close svg { inline-size: 1.25rem; block-size: 1.25rem; }
+.sb-again { display: flex; inline-size: 100%; min-block-size: 2.75rem; align-items: center; justify-content: center; gap: .5rem; }
+.sb-again svg { inline-size: 1.125rem; block-size: 1.125rem; flex: none; }
 .sb-thread { flex: 1; min-block-size: 0; overflow: hidden auto; }
 .sb-head, .sb-foot { flex: none; }
 .sb-voice { margin-block-start: .75rem; }

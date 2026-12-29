@@ -93,12 +93,14 @@
   let dialect = null;
   /** An Egyptian text of this page in the chosen dialect. */
   const T = (text, values = {}) => (dialect?.t[text] ?? text).replace(/\{(\w+)\}/g, (_, k) => values[k]);
+  /** The meaning of a word in the chosen dialect. */
+  const wordIn = (meaning) => dialect?.w[meaning] ?? meaning;
   /** [translation, explanation] of a question in the chosen dialect. */
   const inArabic = (q) => dialect?.q[q.id] ?? [q.ar, q.exAr];
   function speakLike(code, texts) {
-    dialect = texts;
+    dialect = texts && { code, ...texts };
     for (const el of document.querySelectorAll("[data-t]")) el.textContent = T((el.dataset.t ||= el.textContent));
-    for (const id of ["play", "result", "ask"]) document.getElementById(id).lang = DIALECTS[code] || "ar-EG";
+    for (const id of ["play", "result", "ask", "buddy"]) document.getElementById(id).lang = DIALECTS[code] || "ar-EG";
   }
 
   const app = $("#play"), scroller = $("[data-scroll]");
@@ -295,10 +297,10 @@
   // ---- Spiegami
   const FACE = (n) => `<svg width="${n}" height="${n}" viewBox="0 0 40 40" class="sb-avatar" style="flex:none" aria-hidden="true"><circle cx="20" cy="20" r="19" fill="url(#sb-g)"/><ellipse cx="14.5" cy="17.5" rx="2.2" ry="2.8" fill="#fff"/><ellipse cx="25.5" cy="17.5" rx="2.2" ry="2.8" fill="#fff"/><circle cx="15" cy="18.2" r="1.15" fill="#1e293b"/><circle cx="26" cy="18.2" r="1.15" fill="#1e293b"/><path d="M13.5 24.5q6.5 5.5 13 0" stroke="#fff" stroke-width="2.2" fill="none" stroke-linecap="round"/><circle cx="10.5" cy="23.5" r="1.6" fill="#ffb27d" opacity=".8"/><circle cx="29.5" cy="23.5" r="1.6" fill="#ffb27d" opacity=".8"/><rect x="27" y="2" width="11" height="11" rx="2.5" fill="#fff"/><text x="32.5" y="11" text-anchor="middle" font-size="9" font-weight="900" fill="#ff5100" font-family="system-ui,sans-serif">P</text></svg>`;
   /** One of the app's animated drawings; it runs only while it is on screen. */
-  async function drawFigure(box, id) {
+  async function drawFigure(box, id, captions) {
     try {
       const F = await loadFigures(), scene = F.get(id);
-      box.innerHTML = `<svg viewBox="0 0 ${F.VIEW_W} ${F.VIEW_H}" direction="ltr" style="display:block;width:100%;aspect-ratio:338/200" role="img" aria-label="رسم متحرك">${F.DEFS}<rect width="${F.VIEW_W}" height="${F.VIEW_H}" fill="#111b2e"/><g id="tf-all">${scene.svg}</g><rect width="${F.VIEW_W}" height="${F.VIEW_H}" fill="url(#tf-vignette)" pointer-events="none"/></svg>`;
+      box.innerHTML = `<svg viewBox="0 0 ${F.VIEW_W} ${F.VIEW_H}" direction="ltr" style="display:block;width:100%;aspect-ratio:338/200" role="img" aria-label="${T("رسم متحرك")}">${F.DEFS}<rect width="${F.VIEW_W}" height="${F.VIEW_H}" fill="#111b2e"/><g id="tf-all">${captions ? scene.svg.replace(/>([^<>]+)</g, (all, text) => (captions[text] ? `>${captions[text]}<` : all)) : scene.svg}</g><rect width="${F.VIEW_W}" height="${F.VIEW_H}" fill="url(#tf-vignette)" pointer-events="none"/></svg>`;
       const root = box.firstChild, kit = F.createKit(root);
       if (calm) { scene.render(scene.still ?? scene.duration * 0.6, kit); return; }
       const from = performance.now() - 350;
@@ -318,8 +320,8 @@
     const dialog = $("#buddy");
     sheetMessage(dialog, T("ثانية واحدة…"));
     if (!dialog.open) openSheet(dialog);
-    let chat, fig;
-    try { chat = await load(`/challenge/more/${q.id}.json`); fig = q.t && (await load(`/challenge/theory/${q.t}.json`)).fig; }
+    let chat, fig, mine, captions;
+    try { chat = await load(`/challenge/more/${q.id}.json`); fig = q.t && (await load(`/challenge/theory/${q.t}.json`)).fig; if (dialect) { const all = await load(`/challenge/dialects/${dialect.code}-chat.json?v=2`); mine = all[q.id]; captions = all.f; } }
     catch { sheetMessage(dialog, T("صاحبك مش بيرد. شوف الإنترنت وجرّب تاني."), () => openBuddy(q, i)); return; }
     if (!dialog.open) return;
     const open = known(i);
@@ -329,38 +331,38 @@
     const straight = open && chat.opens;
     let used = new Set(straight ? ["why", "ask"] : []);
     dialog.innerHTML = `<svg width="0" height="0" style="position:absolute" aria-hidden="true"><linearGradient id="sb-g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff8a3d"/><stop offset="1" stop-color="#ff5100"/></linearGradient></svg>
-      <div class="sb-head"><div class="sb-grip"></div><div class="sb-bar" dir="ltr">${FACE(40)}<div><p class="sb-title"><span lang="it">Il tuo amico</span> <span class="sb-dot">·</span> <span dir="rtl" class="sb-ar-inline">صاحبك</span></p><p class="sb-topic" lang="it">${esc(chat.topic)}</p></div><button type="button" class="sb-close" aria-label="اقفل">${icon("x")}</button></div></div>
+      <div class="sb-head"><div class="sb-grip"></div><div class="sb-bar" dir="ltr">${FACE(40)}<div><p class="sb-title"><span lang="it">Il tuo amico</span> <span class="sb-dot">·</span> <span dir="rtl" class="sb-ar-inline">${T("صاحبك")}</span></p><p class="sb-topic" lang="it">${esc(chat.topic)}</p></div><button type="button" class="sb-close" aria-label="${T("اقفل")}">${icon("x")}</button></div></div>
       <div class="sb-thread" dir="ltr" aria-live="polite"></div><div class="sb-foot" dir="ltr"></div>`;
     const thread = dialog.querySelector(".sb-thread"), foot = dialog.querySelector(".sb-foot");
     dialog.querySelector(".sb-close").addEventListener("click", () => { tap(); closeSheet(dialog); });
     const row = (cls, html) => { const el = document.createElement("div"); el.className = `sb-row ${cls}`; el.innerHTML = html; thread.append(el); return el; };
-    function answerRow(r) {
-      const st = r.st;
+    function answerRow(r, key) {
+      const st = r.st, [says, truth, pic] = st ? mine?.st ?? [st.says, st.truth, st.pic] : [];
       const text = st
-        ? `<div class="sb-statement"><div dir="rtl"><p class="sb-says"><b>السؤال بيقول:</b> ${bidi(st.says)}</p><p class="sb-truth ${st.correct ? "sb-true" : "sb-false"}">${bidi(st.truth)}</p><p class="sb-pic">${bidi(st.pic)}</p></div>${st.fix ? `<p class="sb-it sb-fix" lang="it"><b>Frase corretta:</b> ${esc(st.fix)}</p>` : ""}</div>`
-        : `<div class="sb-text sb-ar-first"><p class="sb-ar" dir="rtl">${bidi(r.ar)}</p><p class="sb-it" lang="it">${esc(r.it)}</p></div>`;
-      const words = r.words ? `<ul class="sb-words">${r.words.map(([a, b]) => `<li><b lang="it">${esc(a)}</b><span dir="rtl">${bidi(b)}</span></li>`).join("")}</ul>` : "";
+        ? `<div class="sb-statement"><div dir="rtl"><p class="sb-says"><b>${T("السؤال بيقول:")}</b> ${bidi(says)}</p><p class="sb-truth ${st.correct ? "sb-true" : "sb-false"}">${bidi(truth)}</p><p class="sb-pic">${bidi(pic)}</p></div>${st.fix ? `<p class="sb-it sb-fix" lang="it"><b>Frase corretta:</b> ${esc(st.fix)}</p>` : ""}</div>`
+        : `<div class="sb-text sb-ar-first"><p class="sb-ar" dir="rtl">${bidi(mine?.[key] ?? r.ar)}</p><p class="sb-it" lang="it">${esc(r.it)}</p></div>`;
+      const words = r.words ? `<ul class="sb-words">${r.words.map(([a, b]) => `<li><b lang="it">${esc(a)}</b><span dir="rtl">${bidi(wordIn(b))}</span></li>`).join("")}</ul>` : "";
       const el = row("sb-row-buddy", `${FACE(28)}<div class="sb-bubble sb-buddy">${r.fig ? `<div class="sb-figure${r.fig === "q" ? " sb-figure-img" : ""}"></div>` : ""}${text}${words}<div class="sb-voice"></div></div>`);
       const box = el.querySelector(".sb-figure");
-      if (r.fig === "q") box.innerHTML = `<img src="/challenge/img/${q.img[0]}" width="${q.img[1]}" height="${q.img[2]}" alt="صورة السؤال">`;
-      else if (box) drawFigure(box, fig);
+      if (r.fig === "q") box.innerHTML = `<img src="/challenge/img/${q.img[0]}" width="${q.img[1]}" height="${q.img[2]}" alt="${T("صورة السؤال")}">`;
+      else if (box) drawFigure(box, fig, captions);
       listenPair(el.querySelector(".sb-voice"), r.say ? [["", r.say]] : [], r.v.map((k) => ["", k]));
       return el;
     }
     function paintChips() {
       const open = chips.filter((c) => !used.has(c.id)).slice(0, 4);
-      foot.innerHTML = open.length ? '<div class="sb-chips"></div>' : `<button type="button" class="sb-again">${icon("again")}<span dir="rtl" lang="ar-EG">شوف الأسئلة تاني</span></button>`;
+      foot.innerHTML = open.length ? '<div class="sb-chips"></div>' : `<button type="button" class="sb-again">${icon("again")}<span dir="rtl">${T("شوف الأسئلة تاني")}</span></button>`;
       if (!open.length) { foot.firstChild.addEventListener("click", () => { used = new Set(); paintChips(); }); return; }
       for (const c of open) {
         const b = document.createElement("button");
         b.type = "button";
         b.className = "sb-chip";
-        b.innerHTML = `<span lang="it">${esc(c.it)}</span><span dir="rtl" lang="ar-EG" class="sb-chip-ar">${esc(c.ar)}</span>`;
+        b.innerHTML = `<span lang="it">${esc(c.it)}</span><span dir="rtl" class="sb-chip-ar">${esc(T(c.ar))}</span>`;
         b.addEventListener("click", () => {
           tap();
           hush();
-          row("sb-row-user", `<div class="sb-bubble sb-user"><span class="sb-user-it" lang="it">${esc(c.it)}</span><span class="sb-user-ar" dir="rtl">${esc(c.ar)}</span></div>`);
-          const el = answerRow(c.r);
+          row("sb-row-user", `<div class="sb-bubble sb-user"><span class="sb-user-it" lang="it">${esc(c.it)}</span><span class="sb-user-ar" dir="rtl">${esc(T(c.ar))}</span></div>`);
+          const el = answerRow(c.r, c === why ? (right(i) ? "good" : "bad") : c.id);
           used.add(c.id);
           paintChips();
           thread.scrollTo({ top: thread.scrollTop + el.getBoundingClientRect().top - thread.getBoundingClientRect().top - 12, behavior: calm ? "auto" : "smooth" });
@@ -368,7 +370,7 @@
         foot.firstChild.append(b);
       }
     }
-    answerRow(straight ? why.r : open ? chat.hi2 : chat.hi);
+    answerRow(...(straight ? [why.r, right(i) ? "good" : "bad"] : open ? [chat.hi2, "hi2"] : [chat.hi, "hi"]));
     paintChips();
     dialog.querySelector(".sb-close").focus({ preventScroll: true });
   }
@@ -485,7 +487,7 @@
     hinted = true;
     scroller.querySelector("[data-hint]").hidden = true;
     try { localStorage.setItem("patentina_word_hint", "1"); } catch { /* private mode */ }
-    box.innerHTML = `<section class="w-card"><header><h3 lang="it">${esc(text)}</h3><button type="button" aria-label="${T("اقفل معنى الكلمة")}">${icon("x")}</button></header><p>${bidi(meaning)}</p>${parts?.length ? `<dl>${parts.map(([a, b]) => `<div><dt lang="it" dir="ltr">${esc(a)}</dt><dd>${bidi(b)}</dd></div>`).join("")}</dl>` : ""}<div data-sound></div></section>`;
+    box.innerHTML = `<section class="w-card"><header><h3 lang="it">${esc(text)}</h3><button type="button" aria-label="${T("اقفل معنى الكلمة")}">${icon("x")}</button></header><p>${bidi(wordIn(meaning))}</p>${parts?.length ? `<dl>${parts.map(([a, b]) => `<div><dt lang="it" dir="ltr">${esc(a)}</dt><dd>${bidi(wordIn(b))}</dd></div>`).join("")}</dl>` : ""}<div data-sound></div></section>`;
     listenPair(box.querySelector("[data-sound]"), [["", text]], sound ? [["", sound]] : []);
     box.querySelector(".listen").className = "w-row";
     box.querySelector("header button").addEventListener("click", () => { openWord(null); el.focus({ preventScroll: true }); });
@@ -654,7 +656,7 @@
     note.textContent = "";
     let texts = null;
     if (DIALECTS[code]) {
-      try { texts = await load(`/challenge/dialects/${code}.json?v=1`); }
+      try { texts = await load(`/challenge/dialects/${code}.json?v=2`); }
       catch { if (mine === choosing) note.textContent = "الإنترنت ضعيف. جرّب تاني."; return; }
     }
     if (mine !== choosing) return;
