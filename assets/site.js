@@ -457,3 +457,38 @@
   if (deck) seen.observe(deck);
   for (const el of $$('.head, .tabs, .try-it, .price, .final, .faq-list, .stats, .row, .licence, .topics, .steps, .cmp')) { el.classList.add('rv'); seen.observe(el); }
 })();
+
+/* Anonymous totals for / and /download/: visits, store taps, challenge taps, per link tag.
+   No cookie, no visitor id, nothing stored in the browser (same rules as /challenge/ and /library/). */
+(() => {
+  const page = { '/': 'home', '/index.html': 'home', '/download/': 'download', '/download/index.html': 'download' }[location.pathname];
+  if (!page || location.hostname !== 'patentina.it' || navigator.globalPrivacyControl === true || navigator.doNotTrack === '1') return;
+  const params = new URLSearchParams(location.search);
+  const src = (params.get('utm_source') || '').toLowerCase();
+  const known = ['tiktok', 'instagram', 'facebook', 'messenger', 'whatsapp', 'youtube'];
+  const tags = { source: !src ? 'direct' : known.includes(src) ? src : 'other' };
+  for (const key of ['utm_medium', 'utm_campaign', 'utm_content']) {
+    const v = params.get(key)?.toLowerCase();
+    if (v && /^[a-z][a-z0-9_-]{0,39}$/.test(v) && !/\d{7}/.test(v)) tags[key] = v;
+  }
+  const track = (event, detail) => {
+    try {
+      fetch('https://iqtdjkmtvyfmpiirvqnn.supabase.co/functions/v1/free-library', {
+        method: 'POST', keepalive: true, credentials: 'omit', referrerPolicy: 'no-referrer',
+        body: JSON.stringify({ event, book: '', ...tags, utm_term: detail, id: crypto.randomUUID() }),
+      }).catch(() => {});
+    } catch { /* counting must never break the page */ }
+  };
+  // Count a visit once, when the page is really on screen (not while it is preloaded in the background).
+  const visit = () => { if (document.visibilityState !== 'visible') return; document.removeEventListener('visibilitychange', visit); track('site_view', page); };
+  document.addEventListener('visibilitychange', visit);
+  visit();
+  const once = new Set();
+  document.addEventListener('click', e => {
+    const href = e.target.closest?.('a[href]')?.href || '';
+    const what = href.startsWith('https://apps.apple.com/') ? 'apple' : href.startsWith('https://play.google.com/') ? 'google' : href.startsWith('https://patentina.it/challenge/') ? 'challenge' : '';
+    if (!what || once.has(what)) return; // one tap per visit, so the numbers compare with visits
+    once.add(what);
+    if (what === 'challenge') track('site_challenge', page); else track('site_store', `${page}-${what}`);
+  }, true);
+})();
