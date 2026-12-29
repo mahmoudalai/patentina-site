@@ -100,7 +100,7 @@
   function speakLike(code, texts) {
     dialect = texts && { code, ...texts };
     for (const el of document.querySelectorAll("[data-t]")) el.textContent = T((el.dataset.t ||= el.textContent));
-    for (const id of ["play", "result", "ask", "buddy"]) document.getElementById(id).lang = DIALECTS[code] || "ar-EG";
+    for (const id of ["play", "result", "ask", "buddy", "theory"]) document.getElementById(id).lang = DIALECTS[code] || "ar-EG";
   }
 
   const app = $("#play"), scroller = $("[data-scroll]");
@@ -272,14 +272,18 @@
     const dialog = $("#theory");
     sheetMessage(dialog, T("ثانية واحدة…"));
     if (!dialog.open) openSheet(dialog);
-    let page;
-    try { page = await load(`/challenge/theory/${q.t}.json`); }
+    let page, lines;
+    try { [page, lines] = await Promise.all([load(`/challenge/theory/${q.t}.json`), dialect && load(`/challenge/dialects/${dialect.code}-theory.json?v=1`)]); }
     catch { sheetMessage(dialog, T("الشرح ما فتحش. شوف الإنترنت وجرّب تاني."), () => openTheory(q)); return; }
     if (!dialog.open) return;
     dialog.innerHTML = `<div class="grip"></div>
       <div class="th-top"><button type="button" class="back">${icon("arrowLeft")}<span dir="rtl">${T("ارجع للاختبار")}</span></button></div>
       <div class="th-body">${page.html}</div>
       <div class="th-foot"><button type="button">${icon("check")}<span dir="rtl">${T("ارجع للاختبار")}</span></button></div>`;
+    if (lines) for (const el of dialog.querySelectorAll(".th-body :is(h1, h2, h3, p, .tp-badge, .lbl > b)")) {
+      const text = lines[el.textContent.trim()];
+      if (text) el.innerHTML = el.matches(".tp-badge") ? esc(text).replace(/\d+/, "<b>$&</b>") : bidi(text).replaceAll("<bdi ", '<bdi class="tp-it" ');
+    }
     for (const b of dialog.querySelectorAll(".back, .th-foot button")) b.addEventListener("click", () => { tap(); closeSheet(dialog); });
     listenPair(dialog.querySelector("[data-theory-voice]"), page.say, page.v, {
       wide: true,
